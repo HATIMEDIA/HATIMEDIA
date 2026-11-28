@@ -470,20 +470,108 @@ app.get("/api/client/:slug", async (req, res) => {
     } catch (error) { res.status(500).json({ ok: false, error: error.message }); }
 });
 
-// ROUTE TEMPORAIRE — à remplacer à l'étape 2
+// ========================================
+// CHAT CLIENT MULTI-TENANT (/api/chat-client)
+// ========================================
 app.post("/api/chat-client", async (req, res) => {
-    console.log("✅ /api/chat-client atteinte :", req.body);
     try {
-        const { message, slug } = req.body;
-        if (!message || !slug) {
-            return res.status(400).json({ ok: false, error: "Message ou slug manquant." });
+        const message = (req.body.message || "").trim();
+        const sessionId = req.body.sessionId;
+        const conversationIdRecu = req.body.conversationId || null;
+        const slug = req.body.slug;
+
+        if (!message || !sessionId || !slug) {
+            return res.status(400).json({ ok: false, error: "Paramètres manquants (message, sessionId, slug)." });
         }
-        // Réponse bidon, juste pour valider que le pipeline fonctionne
+
+        // 1. Récupérer le client
+        const clientResult = await pool.query(
+            `SELECT id, slug, name, welcome_message, plan, status
+             FROM clients WHERE slug = $1 AND status = 'active'`,
+            [slug]
+        );
+        if (clientResult.rows.length === 0) {
+            return res.status(404).json({ ok: false, error: "Client introuvable ou inactif." });
+        }
+        const clientInfo = clientResult.rows[0];
+
+        // 2. Trouver ou créer l'utilisateur anonyme (rattaché au client)
+        const userId = await getOrCreateAnonymousUser(sessionId, clientInfo.id);
+
+        // 3. Trouver ou créer la conversation
+        let conversationId = conversationIdRecu;
+        if (!conversationId) {
+            const existing = await pool.query(
+                `SELECT id FROM conversations 
+                 WHERE user_id = $1 AND client_id = $2 
+                 ORDER BY created_at DESC LIMIT 1`,
+                [userId, clientInfo.id]
+            );
+            if (existing.rows.length > 0) {
+                conversationId = existing.rows[0].id;
+            } else {
+                const newConv = await pool.query(
+                    `INSERT INTO conversations (user_id, client_id, title) 
+                     VALUES ($1, $2, $3) RETURNING id`,
+                    [userId, clientInfo.id, `Chat ${clientInfo.name}`]
+                );
+                conversationId = newConv.rows[0].id;
+            }
+        }
+
+        // 4. Sauvegarder le message utilisateur
+        await pool.query(
+            `INSERT INTO messages (conversation_id, role, content) VALUES ($1, 'user', $2)`,
+            [conversationId, message]
+        );
+
+        // 5. Charger l'historique
+        const historique = await pool.query(
+            `SELECT role, content FROM messages 
+             WHERE conversation_id = $1 
+             ORDER BY created_at ASC`,
+            [conversationId]
+        );
+
+        // 6. Prompt système multi-tenant
+        const promptSysteme =
+            `Tu es l'assistant virtuel officiel de "${clientInfo.name}". ` +
+            `Tu réponds de manière professionnelle, chaleureuse et concise. ` +
+            `Tu représentes cette entreprise et tu ne mentionnes jamais que tu es une IA générique. ` +
+            `Si on te pose une question hors de ton domaine, propose poliment de contacter l'équipe ${clientInfo.name}. ` +
+            (clientInfo.welcome_message ? `\n\nMessage d'accueil officiel : "${clientInfo.welcome_message}"` : "");
+
+        // 7. Appel OpenAI (même pattern que /api/chat-public)
+        const response = await client.responses.create({
+            model: "gpt-5",
+            instructions: promptSysteme,
+            input: historique.rows.slice(-6).map(m => ({
+                role: m.role,
+                content: m.content
+            }))
+        });
+
+        const reply = response.output_text;
+
+        // 8. Sauvegarder la réponse
+        await pool.query(
+            `INSERT INTO messages (conversation_id, role, content) VALUES ($1, 'assistant', $2)`,
+            [conversationId, reply]
+        );
+
+        // 9. Notification Discord (optionnel)
+        envoyerNotificationDiscord(
+            `[${clientInfo.name}] ${message}`,
+            reply,
+            sessionId
+        ).catch(() => {});
+
         res.json({
             ok: true,
-            reply: `[TEST] J'ai bien reçu : "${message}" pour le client "${slug}".`,
-            conversationId: 1
+            reply: reply,
+            conversationId: conversationId
         });
+
     } catch (error) {
         console.error("Erreur /api/chat-client :", error);
         res.status(500).json({ ok: false, error: error.message });
