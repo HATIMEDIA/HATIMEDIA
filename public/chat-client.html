@@ -225,16 +225,19 @@
                         slug: slug
                     })
                 });
-                var data = await r.json();
-                thinking.remove();
-                if (data.reply) {
-                    ajouterMessage(data.reply, "assistant");
-                    if (data.conversationId) conversationId = data.conversationId;
-                    bip();                                          // ⬅️ AJOUT
-                    parler(data.reply);                             // ⬅️ AJOUT
-                } else {
-                    ajouterMessage("Désolé, une erreur est survenue.", "assistant");
-                }
+               var data = await r.json();
+            thinking.remove();
+        if (data.reply) {
+        ajouterMessage(data.reply, "assistant");
+        if (data.conversationId) {
+        conversationId = data.conversationId;
+        localStorage.setItem("hatimedia_conv_" + slug, conversationId);
+    }
+    bip();
+    parler(data.reply);
+} else {
+    ajouterMessage("Désolé, une erreur est survenue.", "assistant");
+}
             } catch (error) {
                 console.error(error);
                 thinking.remove();
