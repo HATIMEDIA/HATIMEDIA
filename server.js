@@ -470,7 +470,25 @@ app.get("/api/client/:slug", async (req, res) => {
     } catch (error) { res.status(500).json({ ok: false, error: error.message }); }
 });
 
-
+// ROUTE TEMPORAIRE — à remplacer à l'étape 2
+app.post("/api/chat-client", async (req, res) => {
+    console.log("✅ /api/chat-client atteinte :", req.body);
+    try {
+        const { message, slug } = req.body;
+        if (!message || !slug) {
+            return res.status(400).json({ ok: false, error: "Message ou slug manquant." });
+        }
+        // Réponse bidon, juste pour valider que le pipeline fonctionne
+        res.json({
+            ok: true,
+            reply: `[TEST] J'ai bien reçu : "${message}" pour le client "${slug}".`,
+            conversationId: 1
+        });
+    } catch (error) {
+        console.error("Erreur /api/chat-client :", error);
+        res.status(500).json({ ok: false, error: error.message });
+    }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
