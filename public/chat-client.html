@@ -85,7 +85,67 @@
         var conversationId = null;
         var enCours = false;
         var clientConfig = null;
+        // ============ AUDIO / VOIX ============
+        var voixDispo = ("speechSynthesis" in window);
+        var voixActive = localStorage.getItem("hatimedia_voice_" + slug) !== "off";
+        var audioCtx = null;
 
+        function initAudio() {
+            if (!audioCtx) {
+                try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+            }
+        }
+
+        function updateMuteBtn() {
+            var btn = document.getElementById("muteBtn");
+            if (!btn) return;
+            btn.textContent = voixActive ? "🔊" : "🔇";
+            btn.classList.toggle("active", voixActive);
+            btn.title = voixActive ? "Couper la voix" : "Activer la voix";
+        }
+
+        function toggleVoice() {
+            voixActive = !voixActive;
+            localStorage.setItem("hatimedia_voice_" + slug, voixActive ? "on" : "off");
+            if (!voixActive && voixDispo) window.speechSynthesis.cancel();
+            updateMuteBtn();
+        }
+
+        function bip() {
+            if (!voixActive) return;
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                var osc = audioCtx.createOscillator();
+                var gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.frequency.value = 880;
+                osc.type = "sine";
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.18);
+            } catch (e) {}
+        }
+
+        function parler(texte) {
+            if (!voixActive || !voixDispo || !texte) return;
+            window.speechSynthesis.cancel();
+            var utter = new SpeechSynthesisUtterance(texte);
+            utter.lang = "fr-FR";
+            utter.rate = 1.05;
+            utter.pitch = 1.0;
+            utter.volume = 1.0;
+            var voices = window.speechSynthesis.getVoices();
+            var fr = voices.find(function (v) { return v.lang && v.lang.toLowerCase().startsWith("fr"); });
+            if (fr) utter.voice = fr;
+            window.speechSynthesis.speak(utter);
+        }
+
+        if (voixDispo) {
+            speechSynthesis.onvoiceschanged = function () { speechSynthesis.getVoices(); };
+        }
+        updateMuteBtn();
+        // =======================================
         async function chargerClient() {
             try {
                 var r = await fetch("/api/client/" + slug);
