@@ -452,6 +452,25 @@ app.get("/integration", (req, res) => {
     res.sendFile(require("path").join(__dirname, "public", "integration.html"));
 });
 
+// Page de chat pour un client spécifique (multi-tenant)
+app.get("/c/:slug", (req, res) => {
+    res.sendFile(require("path").join(__dirname, "public", "chat-client.html"));
+});
+
+// Route API pour récupérer les infos du client
+app.get("/api/client/:slug", async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT id, slug, name, logo_url, primary_color, secondary_color, welcome_message, plan, status
+             FROM clients WHERE slug = $1 AND status = 'active'`,
+            [req.params.slug]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        res.json({ ok: true, client: result.rows[0] });
+    } catch (error) { res.status(500).json({ ok: false, error: error.message }); }
+});
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
