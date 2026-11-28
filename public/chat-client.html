@@ -71,7 +71,7 @@
         <div class="footer">Propulsé par <a href="https://hatimedia.onrender.com" target="_blank">HATIMEDIA</a></div>
     </div>
 
-    <script>
+<script>
         var pathParts = window.location.pathname.split("/");
         var slug = pathParts[pathParts.length - 1] || "hatimedia";
         var chat = document.getElementById("chat");
@@ -187,6 +187,8 @@
         async function envoyerMessage() {
             var texte = input.value.trim();
             if (!texte || enCours || !clientConfig) return;
+            initAudio();                                        // ⬅️ AJOUT
+            if (voixDispo) window.speechSynthesis.cancel();     // ⬅️ AJOUT
             enCours = true;
             sendBtn.disabled = true;
             ajouterMessage(texte, "user");
@@ -214,6 +216,8 @@
                 if (data.reply) {
                     ajouterMessage(data.reply, "assistant");
                     if (data.conversationId) conversationId = data.conversationId;
+                    bip();                                          // ⬅️ AJOUT
+                    parler(data.reply);                             // ⬅️ AJOUT
                 } else {
                     ajouterMessage("Désolé, une erreur est survenue.", "assistant");
                 }
