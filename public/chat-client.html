@@ -15,6 +15,9 @@
         .header .info { flex: 1; }
         .header h1 { font-size: 18px; font-weight: 700; color: #fff; margin: 0; }
         .header p { font-size: 12px; color: rgba(255,255,255,0.85); margin-top: 2px; }
+        .voice-btn { width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
+        .voice-btn:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
+        .voice-btn.active { background: rgba(255,255,255,0.45); }
         .chat { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; background: #f8f9fc; }
         .welcome-msg { text-align: center; padding: 30px 20px; color: #4b5563; background: rgba(255,255,255,0.95); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); margin: auto; }
         .welcome-msg .emoji { font-size: 42px; margin-bottom: 12px; }
@@ -37,38 +40,18 @@
         .send:disabled { opacity: 0.5; cursor: not-allowed; }
         .footer { padding: 10px; text-align: center; font-size: 11px; color: #9ca3af; background: #fff; border-top: 1px solid #f1f5f9; }
         .footer a { color: var(--primary); text-decoration: none; }
-        .voice-btn {
-        width: 42px; height: 42px; border: 0; border-radius: 50%;
-        background: rgba(255,255,255,0.2); color: #fff;
-        font-size: 20px; cursor: pointer; flex-shrink: 0;
-        transition: background 0.2s, transform 0.15s;
-        display: flex; align-items: center; justify-content: center;
-        }
-        .voice-btn:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
-        .voice-btn.active { background: rgba(255,255,255,0.45); }
-        .voice-btn {
-        width: 42px; height: 42px; border: 0; border-radius: 50%;
-        background: rgba(255,255,255,0.2); color: #fff;
-        font-size: 20px; cursor: pointer; flex-shrink: 0;
-        transition: background 0.2s, transform 0.15s;
-        display: flex; align-items: center; justify-content: center;
-        }
-        .voice-btn:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
-        .voice-btn.active { background: rgba(255,255,255,0.45); }
-
-        
     </style>
 </head>
 <body>
     <div class="app">
-   <div class="header">
-    <div class="logo" id="clientLogo">💬</div>
-    <div class="info">
-        <h1 id="clientName">Chargement...</h1>
-        <p>En ligne · Répond en 5 sec</p>
-    </div>
-    <button id="muteBtn" onclick="toggleVoice()" class="voice-btn" title="Activer la voix">🔇</button>
-</div>
+        <div class="header">
+            <div class="logo" id="clientLogo">💬</div>
+            <div class="info">
+                <h1 id="clientName">Chargement...</h1>
+                <p>En ligne · Répond en 5 sec</p>
+            </div>
+            <button id="muteBtn" onclick="toggleVoice()" class="voice-btn" title="Activer la voix">🔇</button>
+        </div>
         <div id="chat" class="chat">
             <div class="welcome-msg" id="welcomeMsg">
                 <div class="emoji">💬</div>
@@ -82,7 +65,7 @@
         <div class="footer">Propulsé par <a href="https://hatimedia.onrender.com" target="_blank">HATIMEDIA</a></div>
     </div>
 
-<script>
+    <script>
         var pathParts = window.location.pathname.split("/");
         var slug = pathParts[pathParts.length - 1] || "hatimedia";
         var chat = document.getElementById("chat");
@@ -94,11 +77,11 @@
             localStorage.setItem("hatimedia_client_session_" + slug, sessionId);
         }
         var conversationId = null;
-        // Restaurer la conversation depuis localStorage
         var convSauvee = localStorage.getItem("hatimedia_conv_" + slug);
         if (convSauvee) conversationId = parseInt(convSauvee);
         var enCours = false;
         var clientConfig = null;
+
         // ============ AUDIO / VOIX ============
         var voixDispo = ("speechSynthesis" in window);
         var voixActive = localStorage.getItem("hatimedia_voice_" + slug) !== "off";
@@ -160,6 +143,7 @@
         }
         updateMuteBtn();
         // =======================================
+
         async function chargerClient() {
             try {
                 var r = await fetch("/api/client/" + slug);
@@ -181,6 +165,21 @@
                 } else {
                     document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">💬</div><p>Bonjour ! Comment puis-je vous aider ?</p>';
                 }
+
+                // Recharger l'historique si une conversation existe
+                if (conversationId) {
+                    try {
+                        var h = await fetch("/api/chat-client/historique/" + conversationId);
+                        var hData = await h.json();
+                        if (hData.ok && hData.messages && hData.messages.length > 0) {
+                            var welcome = document.getElementById("welcomeMsg");
+                            if (welcome) welcome.remove();
+                            hData.messages.forEach(function (m) {
+                                ajouterMessage(m.content, m.role === "user" ? "user" : "assistant");
+                            });
+                        }
+                    } catch (e) { console.error("Historique:", e); }
+                }
             } catch (e) {
                 console.error("Erreur chargement client :", e);
                 document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">⚠️</div><p>Erreur de connexion au serveur.</p>';
@@ -201,8 +200,8 @@
         async function envoyerMessage() {
             var texte = input.value.trim();
             if (!texte || enCours || !clientConfig) return;
-            initAudio();                                        // ⬅️ AJOUT
-            if (voixDispo) window.speechSynthesis.cancel();     // ⬅️ AJOUT
+            initAudio();
+            if (voixDispo) window.speechSynthesis.cancel();
             enCours = true;
             sendBtn.disabled = true;
             ajouterMessage(texte, "user");
@@ -225,19 +224,19 @@
                         slug: slug
                     })
                 });
-               var data = await r.json();
-            thinking.remove();
-        if (data.reply) {
-        ajouterMessage(data.reply, "assistant");
-        if (data.conversationId) {
-        conversationId = data.conversationId;
-        localStorage.setItem("hatimedia_conv_" + slug, conversationId);
-    }
-    bip();
-    parler(data.reply);
-} else {
-    ajouterMessage("Désolé, une erreur est survenue.", "assistant");
-}
+                var data = await r.json();
+                thinking.remove();
+                if (data.reply) {
+                    ajouterMessage(data.reply, "assistant");
+                    if (data.conversationId) {
+                        conversationId = data.conversationId;
+                        localStorage.setItem("hatimedia_conv_" + slug, conversationId);
+                    }
+                    bip();
+                    parler(data.reply);
+                } else {
+                    ajouterMessage("Désolé, une erreur est survenue.", "assistant");
+                }
             } catch (error) {
                 console.error(error);
                 thinking.remove();
