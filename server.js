@@ -470,6 +470,18 @@ app.get("/api/client/:slug", async (req, res) => {
     } catch (error) { res.status(500).json({ ok: false, error: error.message }); }
 });
 
+app.get("/api/chat-client/historique/:conversationId", async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT role, content FROM messages 
+             WHERE conversation_id = $1 
+             ORDER BY created_at ASC LIMIT 50`,
+            [req.params.conversationId]
+        );
+        res.json({ ok: true, messages: result.rows });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
 // ========================================
 // CHAT CLIENT MULTI-TENANT (/api/chat-client)
 // ========================================
