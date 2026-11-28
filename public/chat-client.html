@@ -94,6 +94,9 @@
             localStorage.setItem("hatimedia_client_session_" + slug, sessionId);
         }
         var conversationId = null;
+        // Restaurer la conversation depuis localStorage
+        var convSauvee = localStorage.getItem("hatimedia_conv_" + slug);
+        if (convSauvee) conversationId = parseInt(convSauvee);
         var enCours = false;
         var clientConfig = null;
         // ============ AUDIO / VOIX ============
