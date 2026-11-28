@@ -589,6 +589,23 @@ app.post("/api/chat-client", async (req, res) => {
         res.status(500).json({ ok: false, error: error.message });
     }
 });
+app.post("/api/tts", async (req, res) => {
+    try {
+        const { texte } = req.body;
+        if (!texte) return res.status(400).json({ ok: false });
+        const mp3 = await client.audio.speech.create({
+            model: "tts-1",
+            voice: "nova", // Voix féminine naturelle. (alloy, echo, fable, onyx, shimmer)
+            input: texte.substring(0, 4000)
+        });
+        const buffer = Buffer.from(await mp3.arrayBuffer());
+        res.set("Content-Type", "audio/mpeg");
+        res.send(buffer);
+    } catch (e) { res.status(500).json({ ok: false }); }
+});
+
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
