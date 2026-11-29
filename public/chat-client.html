@@ -59,7 +59,7 @@
             </div>
         </div>
         <div class="input-area">
-        <input type="file" id="fileInput" style="display:none" onchange="envoyerFichier()">
+            <input type="file" id="fileInput" style="display:none" onchange="envoyerFichier()">
             <button class="send" style="background:#e2e7f0; color:#4b5563;" onclick="document.getElementById('fileInput').click()">📎</button>
             <input id="message" type="text" placeholder="Votre message..." autocomplete="off">
             <button class="send" id="sendBtn" onclick="envoyerMessage()">➤</button>
@@ -126,7 +126,7 @@
             } catch (e) {}
         }
 
-                async function parler(texte) {
+        async function parler(texte) {
             if (!voixActive || !texte) return;
             try {
                 var r = await fetch("/api/tts", {
@@ -141,7 +141,6 @@
                 audio.play();
                 audio.onended = function () { URL.revokeObjectURL(url); };
             } catch (e) {
-                // Fallback : voix robotique si l'API plante
                 var utter = new SpeechSynthesisUtterance(texte);
                 utter.lang = "fr-FR";
                 speechSynthesis.speak(utter);
@@ -176,7 +175,6 @@
                     document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">💬</div><p>Bonjour ! Comment puis-je vous aider ?</p>';
                 }
 
-                // Recharger l'historique si une conversation existe
                 if (conversationId) {
                     try {
                         var h = await fetch("/api/chat-client/historique/" + conversationId);
@@ -205,6 +203,37 @@
             chat.appendChild(div);
             chat.scrollTop = chat.scrollHeight;
             return div;
+        }
+
+        async function envoyerFichier() {
+            var file = document.getElementById("fileInput").files[0];
+            if (!file) return;
+            
+            var thinking = document.createElement("div");
+            thinking.className = "thinking";
+            thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            chat.appendChild(thinking);
+            chat.scrollTop = chat.scrollHeight;
+
+            var formData = new FormData();
+            formData.append("fichier", file);
+            
+            try {
+                var r = await fetch("/api/upload", { method: "POST", body: formData });
+                var data = await r.json();
+                thinking.remove();
+                if (data.ok) {
+                    ajouterMessage("📎 Fichier envoyé : " + data.nom, "user");
+                    input.value = "[L'utilisateur a envoyé un fichier : " + data.nom + "]";
+                    envoyerMessage();
+                } else {
+                    ajouterMessage("Erreur lors de l'envoi du fichier.", "assistant");
+                }
+            } catch(e) { 
+                console.error(e); 
+                thinking.remove();
+            }
+            document.getElementById("fileInput").value = "";
         }
 
         async function envoyerMessage() {
