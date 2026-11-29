@@ -59,6 +59,8 @@
             </div>
         </div>
         <div class="input-area">
+        <input type="file" id="fileInput" style="display:none" onchange="envoyerFichier()">
+            <button class="send" style="background:#e2e7f0; color:#4b5563;" onclick="document.getElementById('fileInput').click()">📎</button>
             <input id="message" type="text" placeholder="Votre message..." autocomplete="off">
             <button class="send" id="sendBtn" onclick="envoyerMessage()">➤</button>
         </div>
