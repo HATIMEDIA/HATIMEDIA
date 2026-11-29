@@ -126,18 +126,26 @@
             } catch (e) {}
         }
 
-        function parler(texte) {
-            if (!voixActive || !voixDispo || !texte) return;
-            window.speechSynthesis.cancel();
-            var utter = new SpeechSynthesisUtterance(texte);
-            utter.lang = "fr-FR";
-            utter.rate = 1.05;
-            utter.pitch = 1.0;
-            utter.volume = 1.0;
-            var voices = window.speechSynthesis.getVoices();
-            var fr = voices.find(function (v) { return v.lang && v.lang.toLowerCase().startsWith("fr"); });
-            if (fr) utter.voice = fr;
-            window.speechSynthesis.speak(utter);
+                async function parler(texte) {
+            if (!voixActive || !texte) return;
+            try {
+                var r = await fetch("/api/tts", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ texte: texte })
+                });
+                if (!r.ok) throw new Error("TTS fail");
+                var blob = await r.blob();
+                var url = URL.createObjectURL(blob);
+                var audio = new Audio(url);
+                audio.play();
+                audio.onended = function () { URL.revokeObjectURL(url); };
+            } catch (e) {
+                // Fallback : voix robotique si l'API plante
+                var utter = new SpeechSynthesisUtterance(texte);
+                utter.lang = "fr-FR";
+                speechSynthesis.speak(utter);
+            }
         }
 
         if (voixDispo) {
