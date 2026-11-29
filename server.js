@@ -604,7 +604,32 @@ app.post("/api/tts", async (req, res) => {
     } catch (e) { res.status(500).json({ ok: false }); }
 });
 
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }); // Max 5MB
+app.post("/api/upload", upload.single("fichier"), (req, res) => {
+    if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier." });
+    // On renvoie le fichier en base64 pour l'afficher dans le chat
+    const b64 = req.file.buffer.toString("base64");
+    const dataUri = `data:${req.file.mimetype};base64,${b64}`;
+    res.json({ ok: true, url: dataUri, nom: req.file.originalname });
+});
 
+app.post("/api/tts", async (req, res) => {
+    try {
+        const { texte } = req.body;
+        if (!texte) return res.status(400).json({ ok: false });
+        const mp3 = await client.audio.speech.create({
+            model: "tts-1",
+            voice: "nova", // alloy, echo, fable, onyx, nova, shimmer
+            input: texte.substring(0, 4000)
+        });
+        const buffer = Buffer.from(await mp3.arrayBuffer());
+        res.set("Content-Type", "audio/mpeg");
+        res.send(buffer);
+    } catch (e) { 
+        console.error("Erreur TTS:", e);
+        res.status(500).json({ ok: false }); 
+    }
+});
 
 
 const PORT = process.env.PORT || 3000;
