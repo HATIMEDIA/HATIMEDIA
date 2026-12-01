@@ -72,6 +72,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 <div class="header">
 <h1>🛡️ Super Admin — Tous les clients</h1>
 <div class="actions">
+<button class="btn" onclick="ouvrirModalNouveauClient()" style="background:#4ade80; color:#0a0e1a; font-weight:bold;">➕ Nouveau client</button>
 <button class="btn" onclick="chargerClients()">🔄 Rafraîchir</button>
 <button class="btn" onclick="deconnexion()">🚪 Déconnexion</button>
 </div>
@@ -96,6 +97,24 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
     </div>
 </div>
   
+<!-- NOUVELLE MODAL : CREATION CLIENT -->
+<div class="modal" id="modalNouveauClient">
+    <div class="modal-content">
+        <button class="close" onclick="fermerModalNouveau()">✕</button>
+        <h2>➕ Créer un nouveau client</h2>
+        <input type="text" id="newSlug" placeholder="Slug (ex: coiffure-julie)" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
+        <input type="text" id="newName" placeholder="Nom de l'entreprise" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
+        <input type="email" id="newEmail" placeholder="Email de contact" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
+        <input type="text" id="newWelcome" placeholder="Message d'accueil" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
+        <div style="display:flex; gap:10px; margin-bottom:20px;">
+            <input type="color" id="newPrimary" value="#4ade80" style="width:50%; height:40px; border:none; border-radius:8px; cursor:pointer;">
+            <input type="color" id="newSecondary" value="#38bdf8" style="width:50%; height:40px; border:none; border-radius:8px; cursor:pointer;">
+        </div>
+        <button onclick="creerClient()" style="width:100%; padding:15px; border:0; border-radius:12px; background:linear-gradient(90deg, #4ade80, #38bdf8); color:#0a0e1a; font-size:16px; font-weight:bold; cursor:pointer;">Créer le client</button>
+        <div id="errorNewClient" style="color:#f87171; margin-top:10px; text-align:center;"></div>
+    </div>
+</div>
+
 <div class="modal" id="modal">
 <div class="modal-content">
 <button class="close" onclick="fermerModal()">✕</button>
@@ -125,7 +144,6 @@ async function connexion() {
         document.getElementById("loginPanel").style.display = "none";
         document.getElementById("mainContainer").style.display = "block";
         
-        // On charge les deux vues
         chargerClients();
         chargerStatsMedicales();
     } catch (e) {
@@ -139,7 +157,7 @@ function deconnexion() {
 }
 
 // ==========================================
-// GESTION DES CLIENTS (Votre code existant)
+// GESTION DES CLIENTS
 // ==========================================
 async function chargerClients() {
     try {
@@ -252,13 +270,52 @@ function fermerModal() {
 }
 
 // ==========================================
+// NOUVELLE SECTION : CREATION CLIENT
+// ==========================================
+function ouvrirModalNouveauClient() {
+    document.getElementById("modalNouveauClient").classList.add("open");
+}
+function fermerModalNouveau() {
+    document.getElementById("modalNouveauClient").classList.remove("open");
+}
+
+async function creerClient() {
+    var slug = document.getElementById("newSlug").value.trim();
+    var name = document.getElementById("newName").value.trim();
+    var email = document.getElementById("newEmail").value.trim();
+    var welcome = document.getElementById("newWelcome").value.trim();
+    var primary = document.getElementById("newPrimary").value;
+    var secondary = document.getElementById("newSecondary").value;
+
+    if (!slug || !name) return alert("Le slug et le nom sont obligatoires !");
+
+    try {
+        var r = await fetch("/api/super-admin/clients", {
+            method: "POST",
+            headers: { 
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token 
+            },
+            body: JSON.stringify({ slug, name, email, primary_color: primary, secondary_color: secondary, welcome_message: welcome })
+        });
+        var data = await r.json();
+        if (data.ok) {
+            fermerModalNouveau();
+            chargerClients();
+            alert("✅ Client créé avec succès !");
+        } else {
+            document.getElementById("errorNewClient").innerText = data.error;
+        }
+    } catch (e) { console.error(e); }
+}
+
+// ==========================================
 // NOUVELLE SECTION : STATS MÉDICALES
 // ==========================================
 async function chargerStatsMedicales() {
     try {
         const headers = { "Authorization": "Bearer " + token };
         
-        // 1. Les compteurs (RDV, Patients, Consultations)
         const resStats = await fetch('/api/super-admin/stats', { headers });
         const stats = await resStats.json();
         
@@ -270,7 +327,6 @@ async function chargerStatsMedicales() {
             `;
         }
 
-        // 2. L'activité récente
         const resActivity = await fetch('/api/super-admin/recent-activity', { headers });
         const activity = await resActivity.json();
         
