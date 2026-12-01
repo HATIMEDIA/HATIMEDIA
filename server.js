@@ -631,6 +631,63 @@ app.post("/api/tts", async (req, res) => {
     }
 });
 
+app.post("/api/super-admin/clients", verifierToken, async (req, res) => {
+    try {
+        const { slug, name, email, primary_color, secondary_color, welcome_message } = req.body;
+        const result = await pool.query(
+            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, plan, status) 
+             VALUES ($1, $2, $3, $4, $5, $6, 'free', 'active') RETURNING *`,
+            [slug, name, email, primary_color, secondary_color, welcome_message]
+        );
+        res.json({ ok: true, client: result.rows[0] });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.post("/api/stripe/client-checkout", async (req, res) => {
+    try {
+        const { slug } = req.body;
+        // On suppose que tu as une fonction creerSessionCheckout dans ton fichier stripe.js
+        // Sinon, il faudra utiliser l'API Stripe directement ici.
+        const session = await stripe.checkout.sessions.create({
+            payment_method_types: ['card'],
+            line_items: [{
+                price_data: {
+                    currency: 'eur',
+                    product_data: { name: 'Abonnement Premium HATIMEDIA' },
+                    unit_amount: 1900, // 19.00 €
+                    recurring: { interval: 'month' },
+                },
+                quantity: 1,
+            }],
+            mode: 'subscription',
+            success_url: `https://hatimedia.onrender.com/c/${slug}?payment=success`,
+            cancel_url: `https://hatimedia.onrender.com/c/${slug}?payment=cancel`,
+            client_reference_id: slug,
+        });
+        res.json({ ok: true, url: session.url });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.post("/webhook-stripe", express.raw({ type: 'application/json' }), async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    let event;
+    try {
+        event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+    } catch (err) {
+        return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    if (event.type === 'checkout.session.completed') {
+        const session = event.data.object;
+        const slug = session.client_reference_id;
+        await pool.query("UPDATE clients SET plan = 'premium' WHERE slug = $1", [slug]);
+        console.log(`✅ Client ${slug} est passé en Premium !`);
+    }
+    res.json({ received: true });
+});
+
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
