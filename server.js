@@ -668,21 +668,31 @@ app.post("/api/stripe/client-checkout", async (req, res) => {
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
-app.post("/webhook-stripe", express.raw({ type: 'application/json' }), async (req, res) => {
+app.post("/webhook-stripe", async (req, res) => {
     const sig = req.headers['stripe-signature'];
     let event;
+
     try {
-        event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+        // On utilise req.rawBody (grâce à ta ligne tout en haut du fichier)
+        event = stripe.webhooks.constructEvent(req.rawBody, sig, process.env.STRIPE_WEBHOOK_SECRET);
     } catch (err) {
+        console.error("❌ Erreur Signature Webhook :", err.message);
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
     if (event.type === 'checkout.session.completed') {
         const session = event.data.object;
         const slug = session.client_reference_id;
-        await pool.query("UPDATE clients SET plan = 'premium' WHERE slug = $1", [slug]);
-        console.log(`✅ Client ${slug} est passé en Premium !`);
+        
+        try {
+            await pool.query("UPDATE clients SET plan = 'premium' WHERE slug = $1", [slug]);
+            console.log(`✅ Client ${slug} est passé en Premium !`);
+        } catch (dbErr) {
+            console.error("❌ Erreur Base de données :", dbErr);
+            return res.status(500).json({ error: "Erreur DB" });
+        }
     }
+    
     res.json({ received: true });
 });
 
