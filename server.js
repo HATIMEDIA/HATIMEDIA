@@ -545,23 +545,16 @@ app.post("/api/chat-client", async (req, res) => {
             [conversationId]
         );
 
-        // 6. Prompt système multi-tenant
-        const promptSysteme =
-            `Tu es l'assistant virtuel officiel de "${clientInfo.name}". ` +
-            `Tu réponds de manière professionnelle, chaleureuse et concise. ` +
-            `Tu représentes cette entreprise et tu ne mentionnes jamais que tu es une IA générique. ` +
-            `Si on te pose une question hors de ton domaine, propose poliment de contacter l'équipe ${clientInfo.name}. ` +
-            (clientInfo.welcome_message ? `\n\nMessage d'accueil officiel : "${clientInfo.welcome_message}"` : "");
-
-        // 7. Appel OpenAI (même pattern que /api/chat-public)
-        const response = await client.responses.create({
-            model: "gpt-5",
-            instructions: promptSysteme,
-            input: historique.rows.slice(-6).map(m => ({
-                role: m.role,
-                content: m.content
-            }))
-        });
+            // 6. Prompt système multi-tenant (avec Cerveau Personnalisé)
+        let promptSysteme = clientInfo.system_prompt;
+        if (!promptSysteme) {
+            promptSysteme =
+                `Tu es l'assistant virtuel officiel de "${clientInfo.name}". ` +
+                `Tu réponds de manière professionnelle, chaleureuse et concise. ` +
+                `Tu représentes cette entreprise et tu ne mentionnes jamais que tu es une IA générique. ` +
+                `Si on te pose une question hors de ton domaine, propose poliment de contacter l'équipe ${clientInfo.name}. ` +
+                (clientInfo.welcome_message ? `\n\nMessage d'accueil officiel : "${clientInfo.welcome_message}"` : "");
+        }
 
         const reply = response.output_text;
 
