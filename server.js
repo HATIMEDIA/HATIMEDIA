@@ -497,8 +497,8 @@ app.post("/api/chat-client", async (req, res) => {
         }
 
         // 1. Récupérer le client
-        const clientResult = await pool.query(
-            `SELECT id, slug, name, welcome_message, plan, status
+                const clientResult = await pool.query(
+            `SELECT id, slug, name, welcome_message, plan, status, system_prompt
              FROM clients WHERE slug = $1 AND status = 'active'`,
             [slug]
         );
