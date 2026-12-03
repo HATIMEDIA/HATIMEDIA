@@ -382,6 +382,27 @@ if (token) {
     chargerClients();
     chargerStatsMedicales();
 }
+
+async function sauvegarderPrompt(clientId) {
+    var prompt = document.getElementById("clientPrompt").value;
+    try {
+        var r = await fetch("/api/super-admin/clients/" + clientId + "/prompt", {
+            method: "PUT",
+            headers: { 
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token 
+            },
+            body: JSON.stringify({ system_prompt: prompt })
+        });
+        var data = await r.json();
+        if(data.ok) {
+            alert("✅ Cerveau mis à jour ! L'IA va s'adapter immédiatement.");
+        } else {
+            alert("Erreur : " + data.error);
+        }
+    } catch(e) { console.error(e); }
+}
+
 </script>
 
 </body>
