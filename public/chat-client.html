@@ -274,7 +274,7 @@
                     bip();
                     parler(data.reply);
                 } else {
-                    ajouterMessage("Désolé, une erreur est survenue.", "assistant");
+                    ajouterMessage("Erreur : " + (data.error || "Désolé, une erreur est survenue."), "assistant");
                 }
             } catch (error) {
                 console.error(error);
