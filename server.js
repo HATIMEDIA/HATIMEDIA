@@ -545,7 +545,7 @@ app.post("/api/chat-client", async (req, res) => {
             [conversationId]
         );
 
-            // 6. Prompt système multi-tenant (avec Cerveau Personnalisé)
+                   // 6. Prompt système multi-tenant (avec Cerveau Personnalisé)
         let promptSysteme = clientInfo.system_prompt;
         if (!promptSysteme) {
             promptSysteme =
@@ -556,6 +556,16 @@ app.post("/api/chat-client", async (req, res) => {
                 (clientInfo.welcome_message ? `\n\nMessage d'accueil officiel : "${clientInfo.welcome_message}"` : "");
         }
 
+        // 7. Appel OpenAI (C'EST CE BLOC QUI MANQUAIT !)
+        const response = await client.responses.create({
+            model: "gpt-5",
+            instructions: promptSysteme,
+            input: historique.rows.slice(-6).map(m => ({
+                role: m.role,
+                content: m.content
+            }))
+        });
+
         const reply = response.output_text;
 
         // 8. Sauvegarder la réponse
@@ -563,7 +573,6 @@ app.post("/api/chat-client", async (req, res) => {
             `INSERT INTO messages (conversation_id, role, content) VALUES ($1, 'assistant', $2)`,
             [conversationId, reply]
         );
-
         // 9. Notification Discord (optionnel)
         envoyerNotificationDiscord(
             `[${clientInfo.name}] ${message}`,
