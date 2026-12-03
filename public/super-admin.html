@@ -226,6 +226,13 @@ async function ouvrirClient(clientId) {
         } else {
             html += '<button class="btn-premium" onclick="passerPremium(\'' + c.slug + '\')">💎 Passer au Premium (19€/mois)</button>';
         }
+                // 🧠 LE CERVEAU DE L'IA
+        var promptActuel = c.system_prompt || `Tu es l'assistant virtuel officiel de "${c.name}". Tu réponds de manière professionnelle...`;
+        html += '<div style="margin-top:20px; padding-top:20px; border-top:1px solid #1f2937;">';
+        html += '<label style="display:block; margin-bottom:10px; color:#e0e6ed; font-weight:bold;">🧠 Cerveau de l\'IA (Invite Système)</label>';
+        html += '<textarea id="clientPrompt" style="width:100%; height:120px; background:#0a0e1a; color:white; border:1px solid #334155; border-radius:8px; padding:10px; font-family:monospace; font-size:13px; line-height:1.4;">' + promptActuel + '</textarea>';
+        html += '<button onclick="sauvegarderPrompt(' + c.id + ')" style="margin-top:10px; padding:10px 15px; background:#38bdf8; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer le cerveau</button>';
+        html += '</div>';
 
         html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#38bdf8;">💬 Dernières conversations</h3>';
 
