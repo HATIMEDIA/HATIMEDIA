@@ -754,6 +754,32 @@ app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"
     }
 });
 
+app.post("/api/super-admin/clients", verifierToken, async (req, res) => {
+    try {
+        const { slug, name, email, primary_color, secondary_color, welcome_message, logo_url } = req.body;
+        const result = await pool.query(
+            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, logo_url, plan, status) 
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'free', 'active') RETURNING *`,
+            [slug, name, email, primary_color, secondary_color, welcome_message, logo_url]
+        );
+        res.json({ ok: true, client: result.rows[0] });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+const uploadLogo = multer({ storage: multer.memoryStorage() });
+
+app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"), async (req, res) => {
+    try {
+        if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier." });
+        const b64 = req.file.buffer.toString("base64");
+        const dataUri = `data:${req.file.mimetype};base64,${b64}`;
+        res.json({ ok: true, url: dataUri });
+    } catch (e) { 
+        res.status(500).json({ ok: false, error: e.message }); 
+    }
+});
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
