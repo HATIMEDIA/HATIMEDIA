@@ -766,19 +766,6 @@ app.post("/api/super-admin/clients", verifierToken, async (req, res) => {
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
-const uploadLogo = multer({ storage: multer.memoryStorage() });
-
-app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"), async (req, res) => {
-    try {
-        if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier." });
-        const b64 = req.file.buffer.toString("base64");
-        const dataUri = `data:${req.file.mimetype};base64,${b64}`;
-        res.json({ ok: true, url: dataUri });
-    } catch (e) { 
-        res.status(500).json({ ok: false, error: e.message }); 
-    }
-});
-
 
 
 const PORT = process.env.PORT || 3000;
