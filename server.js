@@ -723,6 +723,21 @@ app.post("/api/rdv-client", async (req, res) => {
     }
 });
 
+app.get("/api/super-admin/clients/:id/rdvs", verifierToken, async (req, res) => {
+    try {
+        const clientInfo = await pool.query("SELECT name FROM clients WHERE id = $1", [req.params.id]);
+        if (clientInfo.rows.length === 0) return res.json({ ok: true, rdvs: [] });
+        const name = clientInfo.rows[0].name;
+        
+        // ⚠️ ICI ON UTILISE LOWER() POUR IGNORER LES MAJUSCULES
+        const result = await pool.query(
+            "SELECT * FROM appointments WHERE LOWER(doctor_name) = LOWER($1) ORDER BY appointment_date DESC LIMIT 10",
+            [name]
+        );
+        res.json({ ok: true, rdvs: result.rows });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
