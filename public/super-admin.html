@@ -310,19 +310,47 @@ async function uploaderLogo() {
     var fileInput = document.getElementById("newLogo");
     if (!fileInput || !fileInput.files || fileInput.files.length === 0) return null;
 
-    var formData = new FormData();
-    formData.append("logo", fileInput.files[0]);
+    return new Promise((resolve) => {
+        var file = fileInput.files[0];
+        var reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = function(e) {
+            var img = new Image();
+            img.src = e.target.result;
+            img.onload = function() {
+                var canvas = document.createElement("canvas");
+                var MAX_WIDTH = 400; // On réduit à 400px de large max
+                var width = img.width;
+                var height = img.height;
 
-    try {
-        var r = await fetch("/api/super-admin/upload-logo", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + token },
-            body: formData
-        });
-        var data = await r.json();
-        if (data.ok) return data.url;
-        else return null;
-    } catch (e) { console.error(e); return null; }
+                if (width > MAX_WIDTH) {
+                    height = Math.round(height * (MAX_WIDTH / width));
+                    width = MAX_WIDTH;
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                var ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, width, height);
+
+                // On convertit en JPEG compressé à 80% pour alléger
+                var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+                
+                // On envoie au serveur en JSON (pas en FormData)
+                fetch("/api/super-admin/upload-logo", {
+                    method: "POST",
+                    headers: { 
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token 
+                    },
+                    body: JSON.stringify({ image: dataUrl })
+                })
+                .then(r => r.json())
+                .then(data => resolve(data.ok ? data.url : null))
+                .catch(() => resolve(null));
+            };
+        };
+    });
 }
 
 async function creerClient() {
