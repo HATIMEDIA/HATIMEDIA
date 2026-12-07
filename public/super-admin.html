@@ -247,6 +247,23 @@ async function ouvrirClient(clientId) {
             });
         }
 
+             // 📅 NOUVEAU : Afficher les RDV du client
+        try {
+            var rdvReq = await fetch("/api/super-admin/clients/" + clientId + "/rdvs", {
+                headers: { "Authorization": "Bearer " + token }
+            });
+            var rdvData = await rdvReq.json();
+            if (rdvData.ok && rdvData.rdvs.length > 0) {
+                html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#f59e0b;">📅 Rendez-vous récents</h3>';
+                rdvData.rdvs.forEach(function(rdv) {
+                    html += '<div class="conv-item">' +
+                        '<div class="title">' + rdv.patient_name + ' (' + rdv.patient_email + ')</div>' +
+                        '<div class="meta">' + new Date(rdv.appointment_date).toLocaleString('fr-FR') + '</div>' +
+                        '</div>';
+                });
+            }
+        } catch(e) { console.error(e); }
+
         document.getElementById("modalContent").innerHTML = html;
         document.getElementById("modal").classList.add("open");
     } catch (e) {
