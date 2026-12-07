@@ -312,6 +312,27 @@ function fermerModalNouveau() {
     document.getElementById("modalNouveauClient").classList.remove("open");
 }
 
+// NOUVEAU : Fonction pour uploader le logo
+async function uploaderLogo() {
+    var fileInput = document.getElementById("newLogo");
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) return null;
+
+    var formData = new FormData();
+    formData.append("logo", fileInput.files[0]);
+
+    try {
+        var r = await fetch("/api/super-admin/upload-logo", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+        var data = await r.json();
+        if (data.ok) return data.url;
+        else return null;
+    } catch (e) { console.error(e); return null; }
+}
+
+// NOUVEAU : Fonction creerClient mise à jour avec l'upload du logo
 async function creerClient() {
     var slug = document.getElementById("newSlug").value.trim();
     var name = document.getElementById("newName").value.trim();
@@ -322,6 +343,9 @@ async function creerClient() {
 
     if (!slug || !name) return alert("Le slug et le nom sont obligatoires !");
 
+    // 🖼️ On upload le logo d'abord
+    var logoUrl = await uploaderLogo();
+
     try {
         var r = await fetch("/api/super-admin/clients", {
             method: "POST",
@@ -329,7 +353,13 @@ async function creerClient() {
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + token 
             },
-            body: JSON.stringify({ slug, name, email, primary_color: primary, secondary_color: secondary, welcome_message: welcome })
+            body: JSON.stringify({ 
+                slug, name, email, 
+                primary_color: primary, 
+                secondary_color: secondary, 
+                welcome_message: welcome,
+                logo_url: logoUrl // On ajoute l'URL du logo
+            })
         });
         var data = await r.json();
         if (data.ok) {
@@ -342,41 +372,24 @@ async function creerClient() {
     } catch (e) { console.error(e); }
 }
 
+// NOUVEAU : Aperçu de l'image quand on la choisit
+document.getElementById("newLogo")?.addEventListener("change", function(e) {
+    var file = e.target.files[0];
+    if (file) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById("logoPreviewImg").src = e.target.result;
+            document.getElementById("logoPreview").style.display = "block";
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
 // ==========================================
 // NOUVELLE SECTION : STATS MÉDICALES
 // ==========================================
 async function chargerStatsMedicales() {
-    try {
-        const headers = { "Authorization": "Bearer " + token };
-        
-        const resStats = await fetch('/api/super-admin/stats', { headers });
-        const stats = await resStats.json();
-        
-        if (stats.ok) {
-            document.getElementById('medicalStats').innerHTML = `
-                <div class="stat-card"><div class="num">${stats.totalRdv}</div><div class="lbl">📅 Rendez-vous</div></div>
-                <div class="stat-card"><div class="num">${stats.totalPatients}</div><div class="lbl">👤 Patients uniques</div></div>
-                <div class="stat-card"><div class="num">${stats.totalConsultations}</div><div class="lbl">📋 Pré-consultations</div></div>
-            `;
-        }
-
-        const resActivity = await fetch('/api/super-admin/recent-activity', { headers });
-        const activity = await resActivity.json();
-        
-        if (activity.ok) {
-            const rdvContainer = document.getElementById('recent-rdvs');
-            rdvContainer.innerHTML = '';
-            if (activity.rdvs.length === 0) rdvContainer.innerHTML = '<p style="color:#64748b; font-size:13px;">Aucun RDV.</p>';
-            
-            activity.rdvs.forEach(r => {
-                const date = new Date(r.created_at).toLocaleString('fr-FR');
-                rdvContainer.innerHTML += `
-                    <div class="conv-item">
-                        <div class="title">${r.patient_name} ➔ Dr ${r.doctor_name}</div>
-                        <div class="meta">${date} | ${r.doctor_specialty}</div>
-                    </div>
-                `;
-            });
+    // ... (garde tout ton code de stats médicales ici, ne le touche pas)
 
             const consultContainer = document.getElementById('recent-consultations');
             consultContainer.innerHTML = '';
