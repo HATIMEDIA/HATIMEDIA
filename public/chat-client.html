@@ -310,6 +310,48 @@
 
         chargerClient();
         input.focus();
+
+                function ouvrirModalRdv() {
+            document.getElementById("rdvModal").style.display = "flex";
+        }
+        function fermerModalRdv() {
+            document.getElementById("rdvModal").style.display = "none";
+        }
+
+        async function envoyerRdv() {
+            var nom = document.getElementById("rdvNom").value.trim();
+            var email = document.getElementById("rdvEmail").value.trim();
+            var date = document.getElementById("rdvDate").value;
+            var heure = document.getElementById("rdvHeure").value;
+            var errorDiv = document.getElementById("rdvError");
+
+            if (!nom || !date) {
+                errorDiv.innerText = "Le nom et la date sont obligatoires.";
+                return;
+            }
+
+            try {
+                var r = await fetch("/api/rdv-client", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ slug: slug, patientName: nom, patientEmail: email, date: date, heure: heure })
+                });
+                var data = await r.json();
+                if (data.ok) {
+                    fermerModalRdv();
+                    alert("✅ Votre rendez-vous est bien enregistré !");
+                    document.getElementById("rdvNom").value = "";
+                    document.getElementById("rdvEmail").value = "";
+                    document.getElementById("rdvDate").value = "";
+                    document.getElementById("rdvHeure").value = "";
+                } else {
+                    errorDiv.innerText = data.error;
+                }
+            } catch (e) {
+                errorDiv.innerText = "Erreur de connexion au serveur.";
+            }
+        }
+        
     </script>
 </body>
 </html>
