@@ -69,6 +69,22 @@
         <div class="footer">Propulsé par <a href="https://hatimedia.onrender.com" target="_blank">HATIMEDIA</a></div>
     </div>
 
+    <!-- MODAL RDV -->
+<div id="rdvModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#fff; padding:30px; border-radius:20px; width:100%; max-width:400px; position:relative;">
+        <button onclick="fermerModalRdv()" style="position:absolute; top:15px; right:15px; border:0; background:none; font-size:24px; cursor:pointer; color:#64748b;">✕</button>
+        <h2 style="margin-bottom:20px; color:#1f2937;">📅 Prendre un rendez-vous</h2>
+        
+        <input type="text" id="rdvNom" placeholder="Votre nom" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #e2e7f0; border-radius:8px;">
+        <input type="email" id="rdvEmail" placeholder="Votre email" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #e2e7f0; border-radius:8px;">
+        <input type="date" id="rdvDate" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #e2e7f0; border-radius:8px;">
+        <input type="time" id="rdvHeure" style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #e2e7f0; border-radius:8px;">
+        
+        <button onclick="envoyerRdv()" style="width:100%; padding:15px; background:linear-gradient(135deg, #4ade80, #38bdf8); color:#fff; border:0; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer;">Confirmer le RDV</button>
+        <div id="rdvError" style="color:#ef4444; margin-top:10px; text-align:center; font-size:14px;"></div>
+    </div>
+</div>
+
     <script>
         var pathParts = window.location.pathname.split("/");
         var slug = pathParts[pathParts.length - 1] || "hatimedia";
