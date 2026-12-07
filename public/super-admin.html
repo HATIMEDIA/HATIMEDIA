@@ -101,11 +101,20 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 <div class="modal" id="modalNouveauClient">
     <div class="modal-content">
         <button class="close" onclick="fermerModalNouveau()">✕</button>
+        
         <h2>➕ Créer un nouveau client</h2>
         <input type="text" id="newSlug" placeholder="Slug (ex: coiffure-julie)" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="text" id="newName" placeholder="Nom de l'entreprise" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="email" id="newEmail" placeholder="Email de contact" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="text" id="newWelcome" placeholder="Message d'accueil" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
+        
+        <!-- LE NOUVEAU CHAMP POUR LE LOGO -->
+        <label style="display:block; margin-bottom:5px; color:#e0e6ed; font-size:13px;">Logo de l'entreprise (Optionnel)</label>
+        <input type="file" id="newLogo" accept="image/*" style="width:100%; padding:10px; margin-bottom:15px; background:#0a0e1a; border:1px solid #334155; border-radius:8px; color:white;">
+        <div id="logoPreview" style="display:none; text-align:center; margin-bottom:15px;">
+            <img id="logoPreviewImg" style="max-height:80px; border-radius:8px; border:1px solid #334155;">
+        </div>
+
         <div style="display:flex; gap:10px; margin-bottom:20px;">
             <input type="color" id="newPrimary" value="#4ade80" style="width:50%; height:40px; border:none; border-radius:8px; cursor:pointer;">
             <input type="color" id="newSecondary" value="#38bdf8" style="width:50%; height:40px; border:none; border-radius:8px; cursor:pointer;">
