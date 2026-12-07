@@ -740,17 +740,13 @@ app.get("/api/super-admin/clients/:id/rdvs", verifierToken, async (req, res) => 
 
 const uploadLogo = multer({ storage: multer.memoryStorage() });
 
-app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"), async (req, res) => {
+app.post("/api/super-admin/upload-logo", verifierToken, async (req, res) => {
     try {
-        if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier." });
-        
-        // Conversion en Base64 pour le stocker directement dans la colonne logo_url
-        const b64 = req.file.buffer.toString("base64");
-        const dataUri = `data:${req.file.mimetype};base64,${b64}`;
-        
-        res.json({ ok: true, url: dataUri });
-    } catch (e) { 
-        res.status(500).json({ ok: false, error: e.message }); 
+        const { image } = req.body;
+        if (!image) return res.status(400).json({ ok: false, error: "Aucune image reçue." });
+        res.json({ ok: true, url: image });
+    } catch (e) {
+        res.status(500).json({ ok: false, error: e.message });
     }
 });
 
