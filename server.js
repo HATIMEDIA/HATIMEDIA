@@ -698,7 +698,30 @@ app.post("/webhook-stripe", async (req, res) => {
     res.json({ received: true });
 });
 
+app.post("/api/rdv-client", async (req, res) => {
+    try {
+        const { slug, patientName, patientEmail, date, heure } = req.body;
+        if (!slug || !patientName || !date) return res.status(400).json({ ok: false, error: "Champs manquants." });
 
+        // On récupère le nom du client pour l'associer au RDV
+        const clientInfo = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
+        const doctorName = clientInfo.rows.length > 0 ? clientInfo.rows[0].name : "Client HATIMEDIA";
+
+        // On enregistre le RDV (On combine la date et l'heure)
+        const fullDate = new Date(`${date}T${heure || "09:00"}:00`);
+
+        await pool.query(
+            `INSERT INTO appointments (doctor_name, doctor_specialty, doctor_address, patient_name, patient_email, appointment_date)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [doctorName, "Rendez-vous via Chat", "En ligne", patientName, patientEmail || "non-renseigné", fullDate]
+        );
+
+        res.json({ ok: true, message: "Rendez-vous enregistré !" });
+    } catch (e) { 
+        console.error(e);
+        res.status(500).json({ ok: false, error: e.message }); 
+    }
+});
 
 
 const PORT = process.env.PORT || 3000;
