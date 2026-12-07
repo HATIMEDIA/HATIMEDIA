@@ -70,7 +70,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 
 <div class="container" id="mainContainer" style="display:none;">
 <div class="header">
-<h1>🛡️ Super Admin — HATIMEDIA.AI - Nos Clients</h1>
+<h1>🛡️ Super Admin — Tous les clients</h1>
 <div class="actions">
 <button class="btn" onclick="ouvrirModalNouveauClient()" style="background:#4ade80; color:#0a0e1a; font-weight:bold;">➕ Nouveau client</button>
 <button class="btn" onclick="chargerClients()">🔄 Rafraîchir</button>
@@ -79,13 +79,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 </div>
 
 <div class="stats" id="globalStats"></div>
-
 <div class="clients-grid" id="clientsGrid"></div>
 </div>
-<!-- NOUVELLE SECTION : ACTIVITÉ MÉDICALE GLOBALE -->
+
+<!-- Section Médicale Globale -->
 <h2 style="color: #4ade80; margin-top: 50px; margin-bottom: 20px; border-bottom: 1px solid #1f2937; padding-bottom: 10px;">📊 Activité Médicale Globale</h2>
 <div class="stats" id="medicalStats" style="margin-bottom: 20px;"></div>
-
 <div class="clients-grid">
     <div class="client-card" style="cursor: default;">
         <h3 style="color: #38bdf8; margin-bottom: 15px;">📅 Derniers Rendez-vous (Tous médecins)</h3>
@@ -97,18 +96,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
     </div>
 </div>
   
-<!-- NOUVELLE MODAL : CREATION CLIENT -->
+<!-- MODAL CREATION CLIENT -->
 <div class="modal" id="modalNouveauClient">
     <div class="modal-content">
         <button class="close" onclick="fermerModalNouveau()">✕</button>
-        
         <h2>➕ Créer un nouveau client</h2>
         <input type="text" id="newSlug" placeholder="Slug (ex: coiffure-julie)" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="text" id="newName" placeholder="Nom de l'entreprise" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="email" id="newEmail" placeholder="Email de contact" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="text" id="newWelcome" placeholder="Message d'accueil" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         
-        <!-- LE NOUVEAU CHAMP POUR LE LOGO -->
         <label style="display:block; margin-bottom:5px; color:#e0e6ed; font-size:13px;">Logo de l'entreprise (Optionnel)</label>
         <input type="file" id="newLogo" accept="image/*" style="width:100%; padding:10px; margin-bottom:15px; background:#0a0e1a; border:1px solid #334155; border-radius:8px; color:white;">
         <div id="logoPreview" style="display:none; text-align:center; margin-bottom:15px;">
@@ -124,6 +121,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
     </div>
 </div>
 
+<!-- MODAL DETAIL CLIENT -->
 <div class="modal" id="modal">
 <div class="modal-content">
 <button class="close" onclick="fermerModal()">✕</button>
@@ -165,9 +163,6 @@ function deconnexion() {
     location.reload();
 }
 
-// ==========================================
-// GESTION DES CLIENTS
-// ==========================================
 async function chargerClients() {
     try {
         var r = await fetch("/api/super-admin/clients", {
@@ -235,13 +230,31 @@ async function ouvrirClient(clientId) {
         } else {
             html += '<button class="btn-premium" onclick="passerPremium(\'' + c.slug + '\')">💎 Passer au Premium (19€/mois)</button>';
         }
-                // 🧠 LE CERVEAU DE L'IA
+
+        // 🧠 LE CERVEAU DE L'IA
         var promptActuel = c.system_prompt || `Tu es l'assistant virtuel officiel de "${c.name}". Tu réponds de manière professionnelle...`;
         html += '<div style="margin-top:20px; padding-top:20px; border-top:1px solid #1f2937;">';
         html += '<label style="display:block; margin-bottom:10px; color:#e0e6ed; font-weight:bold;">🧠 Cerveau de l\'IA (Invite Système)</label>';
         html += '<textarea id="clientPrompt" style="width:100%; height:120px; background:#0a0e1a; color:white; border:1px solid #334155; border-radius:8px; padding:10px; font-family:monospace; font-size:13px; line-height:1.4;">' + promptActuel + '</textarea>';
         html += '<button onclick="sauvegarderPrompt(' + c.id + ')" style="margin-top:10px; padding:10px 15px; background:#38bdf8; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer le cerveau</button>';
         html += '</div>';
+
+        // 📅 LES RDV
+        try {
+            var rdvReq = await fetch("/api/super-admin/clients/" + clientId + "/rdvs", {
+                headers: { "Authorization": "Bearer " + token }
+            });
+            var rdvData = await rdvReq.json();
+            if (rdvData.ok && rdvData.rdvs && rdvData.rdvs.length > 0) {
+                html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#f59e0b;">📅 Rendez-vous récents</h3>';
+                rdvData.rdvs.forEach(function(rdv) {
+                    html += '<div class="conv-item">' +
+                        '<div class="title">' + rdv.patient_name + ' (' + rdv.patient_email + ')</div>' +
+                        '<div class="meta">' + new Date(rdv.appointment_date).toLocaleString('fr-FR') + '</div>' +
+                        '</div>';
+                });
+            }
+        } catch(e) { console.error(e); }
 
         html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#38bdf8;">💬 Dernières conversations</h3>';
 
@@ -255,23 +268,6 @@ async function ouvrirClient(clientId) {
                     '</div>';
             });
         }
-
-             // 📅 NOUVEAU : Afficher les RDV du client
-        try {
-            var rdvReq = await fetch("/api/super-admin/clients/" + clientId + "/rdvs", {
-                headers: { "Authorization": "Bearer " + token }
-            });
-            var rdvData = await rdvReq.json();
-            if (rdvData.ok && rdvData.rdvs.length > 0) {
-                html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#f59e0b;">📅 Rendez-vous récents</h3>';
-                rdvData.rdvs.forEach(function(rdv) {
-                    html += '<div class="conv-item">' +
-                        '<div class="title">' + rdv.patient_name + ' (' + rdv.patient_email + ')</div>' +
-                        '<div class="meta">' + new Date(rdv.appointment_date).toLocaleString('fr-FR') + '</div>' +
-                        '</div>';
-                });
-            }
-        } catch(e) { console.error(e); }
 
         document.getElementById("modalContent").innerHTML = html;
         document.getElementById("modal").classList.add("open");
@@ -302,9 +298,7 @@ function fermerModal() {
     document.getElementById("modal").classList.remove("open");
 }
 
-// ==========================================
-// NOUVELLE SECTION : CREATION CLIENT
-// ==========================================
+// --- CREATION CLIENT & UPLOAD LOGO ---
 function ouvrirModalNouveauClient() {
     document.getElementById("modalNouveauClient").classList.add("open");
 }
@@ -312,7 +306,6 @@ function fermerModalNouveau() {
     document.getElementById("modalNouveauClient").classList.remove("open");
 }
 
-// NOUVEAU : Fonction pour uploader le logo
 async function uploaderLogo() {
     var fileInput = document.getElementById("newLogo");
     if (!fileInput || !fileInput.files || fileInput.files.length === 0) return null;
@@ -332,7 +325,6 @@ async function uploaderLogo() {
     } catch (e) { console.error(e); return null; }
 }
 
-// NOUVEAU : Fonction creerClient mise à jour avec l'upload du logo
 async function creerClient() {
     var slug = document.getElementById("newSlug").value.trim();
     var name = document.getElementById("newName").value.trim();
@@ -343,7 +335,6 @@ async function creerClient() {
 
     if (!slug || !name) return alert("Le slug et le nom sont obligatoires !");
 
-    // 🖼️ On upload le logo d'abord
     var logoUrl = await uploaderLogo();
 
     try {
@@ -358,7 +349,7 @@ async function creerClient() {
                 primary_color: primary, 
                 secondary_color: secondary, 
                 welcome_message: welcome,
-                logo_url: logoUrl // On ajoute l'URL du logo
+                logo_url: logoUrl 
             })
         });
         var data = await r.json();
@@ -372,7 +363,6 @@ async function creerClient() {
     } catch (e) { console.error(e); }
 }
 
-// NOUVEAU : Aperçu de l'image quand on la choisit
 document.getElementById("newLogo")?.addEventListener("change", function(e) {
     var file = e.target.files[0];
     if (file) {
@@ -385,11 +375,58 @@ document.getElementById("newLogo")?.addEventListener("change", function(e) {
     }
 });
 
-// ==========================================
-// NOUVELLE SECTION : STATS MÉDICALES
-// ==========================================
+async function sauvegarderPrompt(clientId) {
+    var prompt = document.getElementById("clientPrompt").value;
+    try {
+        var r = await fetch("/api/super-admin/clients/" + clientId + "/prompt", {
+            method: "PUT",
+            headers: { 
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token 
+            },
+            body: JSON.stringify({ system_prompt: prompt })
+        });
+        var data = await r.json();
+        if(data.ok) {
+            alert("✅ Cerveau mis à jour !");
+        } else {
+            alert("Erreur : " + data.error);
+        }
+    } catch(e) { console.error(e); }
+}
+
 async function chargerStatsMedicales() {
-    // ... (garde tout ton code de stats médicales ici, ne le touche pas)
+    try {
+        const headers = { "Authorization": "Bearer " + token };
+        
+        const resStats = await fetch('/api/super-admin/stats', { headers });
+        const stats = await resStats.json();
+        
+        if (stats.ok) {
+            document.getElementById('medicalStats').innerHTML = `
+                <div class="stat-card"><div class="num">${stats.totalRdv}</div><div class="lbl">📅 Rendez-vous</div></div>
+                <div class="stat-card"><div class="num">${stats.totalPatients}</div><div class="lbl">👤 Patients uniques</div></div>
+                <div class="stat-card"><div class="num">${stats.totalConsultations}</div><div class="lbl">📋 Pré-consultations</div></div>
+            `;
+        }
+
+        const resActivity = await fetch('/api/super-admin/recent-activity', { headers });
+        const activity = await resActivity.json();
+        
+        if (activity.ok) {
+            const rdvContainer = document.getElementById('recent-rdvs');
+            rdvContainer.innerHTML = '';
+            if (activity.rdvs.length === 0) rdvContainer.innerHTML = '<p style="color:#64748b; font-size:13px;">Aucun RDV.</p>';
+            
+            activity.rdvs.forEach(r => {
+                const date = new Date(r.created_at).toLocaleString('fr-FR');
+                rdvContainer.innerHTML += `
+                    <div class="conv-item">
+                        <div class="title">${r.patient_name} ➔ Dr ${r.doctor_name}</div>
+                        <div class="meta">${date} | ${r.doctor_specialty}</div>
+                    </div>
+                `;
+            });
 
             const consultContainer = document.getElementById('recent-consultations');
             consultContainer.innerHTML = '';
@@ -408,41 +445,16 @@ async function chargerStatsMedicales() {
                     </div>
                 `;
             });
-        
-            } catch (e) { console.error("Erreur stats médicales:", e); }
-            }
+        }
+    } catch (e) { console.error("Erreur stats médicales:", e); }
+}
 
-// ==========================================
-// LANCEMENT
-// ==========================================
 if (token) {
     document.getElementById("loginPanel").style.display = "none";
     document.getElementById("mainContainer").style.display = "block";
     chargerClients();
     chargerStatsMedicales();
 }
-
-async function sauvegarderPrompt(clientId) {
-    var prompt = document.getElementById("clientPrompt").value;
-    try {
-        var r = await fetch("/api/super-admin/clients/" + clientId + "/prompt", {
-            method: "PUT",
-            headers: { 
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + token 
-            },
-            body: JSON.stringify({ system_prompt: prompt })
-        });
-        var data = await r.json();
-        if(data.ok) {
-            alert("✅ Cerveau mis à jour ! L'IA va s'adapter immédiatement.");
-        } else {
-            alert("Erreur : " + data.error);
-        }
-    } catch(e) { console.error(e); }
-}
-
 </script>
-
 </body>
 </html>
