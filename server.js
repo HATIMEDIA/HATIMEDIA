@@ -640,11 +640,13 @@ app.post("/api/tts", async (req, res) => {
 // 1. Route pour uploader le logo
 const uploadLogo = multer({ storage: multer.memoryStorage() });
 
-app.post("/api/super-admin/upload-logo", verifierToken, async (req, res) => {
+app.post("/api/super-admin/upload-logo", verifierToken, uploadLogoDisk.single("logo"), async (req, res) => {
     try {
-        const { image } = req.body;
-        if (!image) return res.status(400).json({ ok: false, error: "Aucune image reçue." });
-        res.json({ ok: true, url: image });
+        if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier reçu." });
+        
+        // On renvoie le chemin relatif vers l'image
+        const fileUrl = "/uploads/" + req.file.filename;
+        res.json({ ok: true, url: fileUrl });
     } catch (e) {
         res.status(500).json({ ok: false, error: e.message });
     }
