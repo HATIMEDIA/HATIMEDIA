@@ -656,18 +656,23 @@ const storage = multer.diskStorage({
     }
 });
 
-const uploadLogoDisk = multer({ storage: storage });
-
 // ========================================
 // ROUTES SUPER ADMIN
 // ========================================
 
-// 1. Route d'upload du logo (AVANT la création du client)
-app.post("/api/super-admin/upload-logo", verifierToken, uploadLogoDisk.single("logo"), async (req, res) => {
+// Configuration de Multer (mémoire, pas disque)
+const uploadLogo = multer({ storage: multer.memoryStorage() });
+
+// 1. Route d'upload du logo
+app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"), async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier reçu." });
-        const fileUrl = "/uploads/" + req.file.filename;
-        res.json({ ok: true, url: fileUrl });
+        
+        // On convertit en Base64
+        const b64 = req.file.buffer.toString("base64");
+        const dataUri = `data:${req.file.mimetype};base64,${b64}`;
+        
+        res.json({ ok: true, url: dataUri });
     } catch (e) {
         res.status(500).json({ ok: false, error: e.message });
     }
