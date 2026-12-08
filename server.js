@@ -19,7 +19,7 @@ const { rechercherDansBase, getContexteRAG } = require("./rag");
 const { stripe, getAbonnement, creerSessionCheckout, activerPremium, desactiverPremium } = require("./stripe");
 
 const app = express();
-app.use(express.json({ limit: '10mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
+app.use(express.json({ limit: '50mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
 
