@@ -753,5 +753,26 @@ app.get("/api/super-admin/clients/:id/rdvs", verifierToken, async (req, res) => 
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+const fs = require("fs");
+const path = require("path");
+
+// On crée le dossier uploads s'il n'existe pas
+const uploadDir = path.join(__dirname, "public", "uploads");
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, uploadDir);
+    },
+    filename: function (req, file, cb) {
+        // On donne un nom unique au fichier
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, 'logo-' + uniqueSuffix + path.extname(file.originalname));
+    }
+});
+
+const uploadLogoDisk = multer({ storage: storage });
+
+            
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
