@@ -36,6 +36,33 @@
         .feature-card h3 { font-size: 20px; margin-bottom: 10px; color: #e0e6ed; }
         .feature-card p { color: #94a3b8; font-size: 15px; }
 
+        /* Pricing */
+        .pricing { padding: 80px 20px; text-align: center; }
+        .pricing h2 { font-size: 36px; margin-bottom: 20px; }
+        .pricing p { color: #94a3b8; margin-bottom: 60px; font-size: 18px; }
+        .pricing-grid { display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; max-width: 900px; margin: 0 auto; }
+        .price-card { background: #111827; border: 1px solid #1f2937; border-radius: 20px; padding: 40px 30px; flex: 1; min-width: 280px; text-align: left; transition: transform 0.2s; }
+        .price-card:hover { transform: translateY(-5px); }
+        .price-card h3 { font-size: 24px; margin-bottom: 10px; }
+        .price-card .price { font-size: 40px; font-weight: bold; margin-bottom: 20px; }
+        .price-card .price span { font-size: 16px; color: #64748b; font-weight: normal; }
+        .price-card p { color: #94a3b8; margin-bottom: 30px; }
+        .price-card ul { list-style: none; padding: 0; margin-bottom: 30px; }
+        .price-card li { margin-bottom: 12px; color: #e0e6ed; }
+        .price-card li.disabled { color: #475569; text-decoration: line-through; }
+        .price-card .btn-plan { display: block; text-align: center; padding: 15px; border-radius: 10px; text-decoration: none; font-weight: bold; transition: background 0.2s; }
+        
+        .price-free h3 { color: #e0e6ed; }
+        .price-free .price { color: #e0e6ed; }
+        .price-free .btn-plan { border: 1px solid #4ade80; color: #4ade80; }
+        .price-free .btn-plan:hover { background: rgba(74, 222, 128, 0.1); }
+        
+        .price-premium { background: linear-gradient(180deg, #111827 0%, #1a2332 100%); border: 2px solid #4ade80; transform: scale(1.05); box-shadow: 0 10px 40px rgba(74, 222, 128, 0.15); position: relative; }
+        .price-premium h3 { color: #4ade80; }
+        .price-premium .price { color: #e0e6ed; }
+        .price-premium .btn-plan { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
+        .badge-recommended { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+
         /* Demo Section */
         .demo { padding: 80px 20px; background: #0a0e1a; text-align: center; }
         .demo h2 { font-size: 36px; margin-bottom: 20px; }
@@ -58,6 +85,7 @@
             .nav-links { display: none; }
             .hero h1 { font-size: 36px; }
             .hero p { font-size: 16px; }
+            .price-premium { transform: scale(1); }
         }
     </style>
 </head>
@@ -67,6 +95,7 @@
         <div class="logo">HATIMEDIA</div>
         <nav class="nav-links">
             <a href="#features">Fonctionnalités</a>
+            <a href="#pricing">Tarifs</a>
             <a href="#demo">Démo</a>
             <a href="#contact">Contact</a>
         </nav>
@@ -111,6 +140,44 @@
                 <div class="icon">📊</div>
                 <h3>Tableau de bord complet</h3>
                 <p>Suivez les conversations, les rendez-vous, et les statistiques de chaque client depuis votre espace Super Admin.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pricing" id="pricing">
+        <h2>Des tarifs simples et transparents</h2>
+        <p>Choisissez le plan qui correspond à vos besoins.</p>
+        
+        <div class="pricing-grid">
+            <!-- PLAN FREE -->
+            <div class="price-card price-free">
+                <h3>Découverte</h3>
+                <div class="price">0€ <span>/ mois</span></div>
+                <p>Parfait pour tester la puissance de l'IA.</p>
+                <ul>
+                    <li>✅ 1 assistant IA</li>
+                    <li>✅ 50 messages / mois</li>
+                    <li>✅ Historique basique</li>
+                    <li class="disabled">❌ Prise de RDV</li>
+                    <li class="disabled">❌ Voix premium</li>
+                </ul>
+                <a href="/super-admin" class="btn-plan">Commencer gratuitement</a>
+            </div>
+
+            <!-- PLAN PREMIUM -->
+            <div class="price-card price-premium">
+                <div class="badge-recommended">RECOMMANDÉ</div>
+                <h3>Premium</h3>
+                <div class="price">19€ <span>/ mois</span></div>
+                <p>Pour les entreprises qui veulent automatiser à fond.</p>
+                <ul>
+                    <li>✅ Assistants illimités</li>
+                    <li>✅ Messages illimités</li>
+                    <li>✅ Prise de RDV intégrée</li>
+                    <li>✅ Voix premium (OpenAI)</li>
+                    <li>✅ Support prioritaire</li>
+                </ul>
+                <a href="/super-admin" class="btn-plan">Passer au Premium</a>
             </div>
         </div>
     </section>
