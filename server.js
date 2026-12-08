@@ -667,12 +667,26 @@ const uploadLogo = multer({ storage: multer.memoryStorage() });
 app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"), async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier reçu." });
-        
-        // On convertit en Base64
+
+        // On prépare le fichier pour ImgBB
         const b64 = req.file.buffer.toString("base64");
-        const dataUri = `data:${req.file.mimetype};base64,${b64}`;
+        const formData = new URLSearchParams();
+        formData.append("image", b64);
+
+        // On envoie à l'API ImgBB
+        const imgbbResponse = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.IMGBB_API_KEY}`, {
+            method: "POST",
+            body: formData
+        });
         
-        res.json({ ok: true, url: dataUri });
+        const imgbbData = await imgbbResponse.json();
+        
+        if (imgbbData.success) {
+            // On récupère l'URL publique de l'image
+            res.json({ ok: true, url: imgbbData.data.url });
+        } else {
+            res.status(500).json({ ok: false, error: "Erreur lors de l'upload sur ImgBB." });
+        }
     } catch (e) {
         res.status(500).json({ ok: false, error: e.message });
     }
