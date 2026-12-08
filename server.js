@@ -633,30 +633,47 @@ app.post("/api/tts", async (req, res) => {
     }
 });
 
+// ========================================
+// ROUTES SUPER ADMIN (Création & Upload)
+// ========================================
+
+// 1. Route pour uploader le logo
+const uploadLogo = multer({ storage: multer.memoryStorage() });
+
+app.post("/api/super-admin/upload-logo", verifierToken, async (req, res) => {
+    try {
+        const { image } = req.body;
+        if (!image) return res.status(400).json({ ok: false, error: "Aucune image reçue." });
+        res.json({ ok: true, url: image });
+    } catch (e) {
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+// 2. Route pour créer un client (avec le logo_url)
 app.post("/api/super-admin/clients", verifierToken, async (req, res) => {
     try {
-        const { slug, name, email, primary_color, secondary_color, welcome_message } = req.body;
+        const { slug, name, email, primary_color, secondary_color, welcome_message, logo_url } = req.body;
         const result = await pool.query(
-            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, plan, status) 
-             VALUES ($1, $2, $3, $4, $5, $6, 'free', 'active') RETURNING *`,
-            [slug, name, email, primary_color, secondary_color, welcome_message]
+            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, logo_url, plan, status) 
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'free', 'active') RETURNING *`,
+            [slug, name, email, primary_color, secondary_color, welcome_message, logo_url]
         );
         res.json({ ok: true, client: result.rows[0] });
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+// 3. Route Stripe Checkout
 app.post("/api/stripe/client-checkout", async (req, res) => {
     try {
         const { slug } = req.body;
-        // On suppose que tu as une fonction creerSessionCheckout dans ton fichier stripe.js
-        // Sinon, il faudra utiliser l'API Stripe directement ici.
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],
             line_items: [{
                 price_data: {
                     currency: 'eur',
                     product_data: { name: 'Abonnement Premium HATIMEDIA' },
-                    unit_amount: 1900, // 19.00 €
+                    unit_amount: 1900,
                     recurring: { interval: 'month' },
                 },
                 quantity: 1,
@@ -670,12 +687,12 @@ app.post("/api/stripe/client-checkout", async (req, res) => {
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+// 4. Route Webhook Stripe
 app.post("/webhook-stripe", async (req, res) => {
     const sig = req.headers['stripe-signature'];
     let event;
 
     try {
-        // On utilise req.rawBody (grâce à ta ligne tout en haut du fichier)
         event = stripe.webhooks.constructEvent(req.rawBody, sig, process.env.STRIPE_WEBHOOK_SECRET);
     } catch (err) {
         console.error("❌ Erreur Signature Webhook :", err.message);
@@ -698,16 +715,14 @@ app.post("/webhook-stripe", async (req, res) => {
     res.json({ received: true });
 });
 
+// 5. Route RDV Client
 app.post("/api/rdv-client", async (req, res) => {
     try {
         const { slug, patientName, patientEmail, date, heure } = req.body;
         if (!slug || !patientName || !date) return res.status(400).json({ ok: false, error: "Champs manquants." });
 
-        // On récupère le nom du client pour l'associer au RDV
         const clientInfo = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
         const doctorName = clientInfo.rows.length > 0 ? clientInfo.rows[0].name : "Client HATIMEDIA";
-
-        // On enregistre le RDV (On combine la date et l'heure)
         const fullDate = new Date(`${date}T${heure || "09:00"}:00`);
 
         await pool.query(
@@ -723,13 +738,13 @@ app.post("/api/rdv-client", async (req, res) => {
     }
 });
 
+// 6. Route RDV dans Dashboard
 app.get("/api/super-admin/clients/:id/rdvs", verifierToken, async (req, res) => {
     try {
         const clientInfo = await pool.query("SELECT name FROM clients WHERE id = $1", [req.params.id]);
         if (clientInfo.rows.length === 0) return res.json({ ok: true, rdvs: [] });
         const name = clientInfo.rows[0].name;
         
-        // ⚠️ ICI ON UTILISE LOWER() POUR IGNORER LES MAJUSCULES
         const result = await pool.query(
             "SELECT * FROM appointments WHERE LOWER(doctor_name) = LOWER($1) ORDER BY appointment_date DESC LIMIT 10",
             [name]
@@ -737,32 +752,6 @@ app.get("/api/super-admin/clients/:id/rdvs", verifierToken, async (req, res) => 
         res.json({ ok: true, rdvs: result.rows });
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
-
-const uploadLogo = multer({ storage: multer.memoryStorage() });
-
-app.post("/api/super-admin/upload-logo", verifierToken, async (req, res) => {
-    try {
-        const { image } = req.body;
-        if (!image) return res.status(400).json({ ok: false, error: "Aucune image reçue." });
-        res.json({ ok: true, url: image });
-    } catch (e) {
-        res.status(500).json({ ok: false, error: e.message });
-    }
-});
-
-app.post("/api/super-admin/clients", verifierToken, async (req, res) => {
-    try {
-        const { slug, name, email, primary_color, secondary_color, welcome_message, logo_url } = req.body;
-        const result = await pool.query(
-            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, logo_url, plan, status) 
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'free', 'active') RETURNING *`,
-            [slug, name, email, primary_color, secondary_color, welcome_message, logo_url]
-        );
-        res.json({ ok: true, client: result.rows[0] });
-    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-});
-
-
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
