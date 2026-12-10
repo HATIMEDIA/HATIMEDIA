@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HATIMEDIA AI — Vos agents IA personnalisés</title>
+    <title>HATIMEDIA — Vos agents IA personnalisés</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -79,20 +79,29 @@
         /* Footer */
         footer { text-align: center; padding: 40px; border-top: 1px solid #1f2937; color: #64748b; font-size: 14px; }
 
-        /* Responsive */
+        /* ========================================== */
+        /* RESPONSIVE (MEDIA QUERIES)                 */
+        /* ========================================== */
         @media (max-width: 768px) {
-            header { padding: 15px 20px; }
-            .nav-links { display: none; }
+            header { padding: 15px 20px; flex-direction: column; gap: 15px; }
+            .nav-links { display: none; } /* On cache les liens sur mobile */
+            .btn-header { padding: 8px 16px; font-size: 14px; }
             .hero h1 { font-size: 36px; }
             .hero p { font-size: 16px; }
-            .price-premium { transform: scale(1); }
+            .features h2, .pricing h2, .demo h2 { font-size: 28px; }
+            .price-card { min-width: 100%; } /* Les cartes prennent toute la largeur */
+            .price-premium { transform: scale(1); } /* On enlève l'effet de zoom */
+            .demo-box { padding: 20px; }
+            .demo-box code { font-size: 12px; word-break: break-all; }
+            .cta h2 { font-size: 32px; }
+            .cta p { font-size: 16px; }
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div class="logo">HATIMEDIA AI</div>
+        <div class="logo">HATIMEDIA</div>
         <nav class="nav-links">
             <a href="#features">Fonctionnalités</a>
             <a href="#pricing">Tarifs</a>
@@ -104,12 +113,12 @@
 
     <section class="hero">
         <h1>Donnez une voix à votre <span>entreprise</span> avec l'IA.</h1>
-        <p>HATIMEDIA AI crée des assistants virtuels intelligents, personnalisés et disponibles 24h/24 pour vos clients. Prise de RDV, support, vente... automatisez tout, sans coder.</p>
+        <p>HATIMEDIA crée des assistants virtuels intelligents, personnalisés et disponibles 24h/24 pour vos clients. Prise de RDV, support, vente... automatisez tout, sans coder.</p>
         <a href="/c/pizzeria-roma" class="btn-hero">Tester la démo Pizzeria Roma 🍕</a>
     </section>
 
     <section class="features" id="features">
-        <h2>Pourquoi choisir HATIMEDIA AI ?</h2>
+        <h2>Pourquoi choisir HATIMEDIA ?</h2>
         <div class="grid-features">
             <div class="feature-card">
                 <div class="icon">🧠</div>
@@ -161,7 +170,7 @@
                     <li class="disabled">❌ Prise de RDV</li>
                     <li class="disabled">❌ Voix premium</li>
                 </ul>
-                <a href="/super-admin" class="btn-plan">Commencer gratuitement</a>
+                <a href="/mon-espace?slug=hatimedia" class="btn-plan">Commencer gratuitement</a>
             </div>
 
             <!-- PLAN PREMIUM -->
@@ -177,7 +186,7 @@
                     <li>✅ Voix premium (OpenAI)</li>
                     <li>✅ Support prioritaire</li>
                 </ul>
-                <a href="/super-admin" class="btn-plan">Passer au Premium</a>
+                <a href="/mon-espace?slug=hatimedia" class="btn-plan">Passer au Premium</a>
             </div>
         </div>
     </section>
@@ -205,7 +214,7 @@
     </section>
 
     <footer>
-        &copy; 2026 HATIMEDIA AI. Tous droits réservés. <br>
+        &copy; 2026 HATIMEDIA. Tous droits réservés. <br>
         Créé avec ❤️ pour les entreprises qui veulent se démarquer.
     </footer>
 
