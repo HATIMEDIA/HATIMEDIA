@@ -795,5 +795,9 @@ app.get("/api/super-admin/clients/:id/rdvs", verifierToken, async (req, res) => 
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+app.get("/mon-espace", (req, res) => {
+    res.sendFile(require("path").join(__dirname, "public", "mon-espace.html"));
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
