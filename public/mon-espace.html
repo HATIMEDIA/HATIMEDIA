@@ -104,6 +104,23 @@
         function passerPremium() {
             alert("Fonctionnalité Premium bientôt disponible ! Contactez-nous pour y accéder.");
         }
+    
+    // Charger les derniers messages
+fetch("/api/client/" + slug + "/recent-messages")
+    .then(r => r.json())
+    .then(data => {
+        var container = document.getElementById("recentMessages");
+        if (data.ok && data.messages.length > 0) {
+            container.innerHTML = data.messages.map(m => `
+                <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937;">
+                    <strong style="color: ${m.role === 'user' ? '#4ade80' : '#38bdf8'};">${m.role === 'user' ? 'Client' : 'IA'} :</strong> ${m.content.substring(0, 100)}...
+                </div>
+            `).join("");
+        } else {
+            container.innerHTML = "Aucun message pour le moment.";
+        }
+    });
+    
     </script>
 </body>
 </html>
