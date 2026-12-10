@@ -17,6 +17,12 @@
         .nav-links a:hover { color: #4ade80; }
         .btn-header { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 10px 24px; border-radius: 8px; font-weight: bold; text-decoration: none; transition: transform 0.2s; }
         .btn-header:hover { transform: translateY(-2px); }
+        
+        /* Menu Burger (caché sur PC) */
+        .burger { display: none; cursor: pointer; font-size: 28px; color: #e0e6ed; }
+        .mobile-menu { display: none; position: absolute; top: 70px; left: 0; width: 100%; background: #111827; border-bottom: 1px solid #1f2937; flex-direction: column; padding: 20px; gap: 15px; }
+        .mobile-menu a { color: #e0e6ed; text-decoration: none; font-size: 18px; font-weight: 500; }
+        .mobile-menu a:hover { color: #4ade80; }
 
         /* Hero Section */
         .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 120px 20px 60px; background: radial-gradient(circle at top, rgba(74, 222, 128, 0.1) 0%, transparent 50%); }
@@ -83,9 +89,11 @@
         /* RESPONSIVE (MEDIA QUERIES)                 */
         /* ========================================== */
         @media (max-width: 768px) {
-            header { padding: 15px 20px; flex-direction: column; gap: 15px; }
-            .nav-links { display: none; } /* On cache les liens sur mobile */
-            .btn-header { padding: 8px 16px; font-size: 14px; }
+            header { padding: 15px 20px; }
+            .nav-links { display: none; } /* On cache les liens PC */
+            .burger { display: block; } /* On affiche le menu burger */
+            .btn-header { display: none; } /* On cache le bouton header sur mobile */
+            
             .hero h1 { font-size: 36px; }
             .hero p { font-size: 16px; }
             .features h2, .pricing h2, .demo h2 { font-size: 28px; }
@@ -109,6 +117,16 @@
             <a href="#contact">Contact</a>
         </nav>
         <a href="/c/hatimedia" class="btn-header">Essayer Maintenant</a>
+        
+        <!-- Menu Burger (visible uniquement sur mobile) -->
+        <div class="burger" onclick="toggleMenu()">☰</div>
+        <div class="mobile-menu" id="mobileMenu">
+            <a href="#features" onclick="toggleMenu()">Fonctionnalités</a>
+            <a href="#pricing" onclick="toggleMenu()">Tarifs</a>
+            <a href="#demo" onclick="toggleMenu()">Démo</a>
+            <a href="#contact" onclick="toggleMenu()">Contact</a>
+            <a href="/c/hatimedia" style="color: #4ade80; font-weight: bold;">Essayer Maintenant</a>
+        </div>
     </header>
 
     <section class="hero">
@@ -218,5 +236,15 @@
         Créé avec ❤️ pour les entreprises qui veulent se démarquer.
     </footer>
 
+    <script>
+        function toggleMenu() {
+            var menu = document.getElementById("mobileMenu");
+            if (menu.style.display === "flex") {
+                menu.style.display = "none";
+            } else {
+                menu.style.display = "flex";
+            }
+        }
+    </script>
 </body>
 </html>
