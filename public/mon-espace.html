@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Espace — HATIMEDIA</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0a0e1a; color: #e0e6ed; padding: 40px 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #1f2937; }
+        .header h1 { font-size: 28px; background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logout { color: #f87171; text-decoration: none; font-weight: bold; }
+        
+        .card { background: #111827; border: 1px solid #1f2937; border-radius: 20px; padding: 30px; margin-bottom: 20px; }
+        .card h2 { font-size: 20px; margin-bottom: 20px; color: #38bdf8; }
+        
+        .plan-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 20px; }
+        .plan-free { background: #334155; color: #cbd5e1; }
+        .plan-premium { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .stat-box { background: #0a0e1a; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; text-align: center; }
+        .stat-box .num { font-size: 28px; font-weight: bold; color: #4ade80; }
+        .stat-box .lbl { font-size: 12px; color: #64748b; margin-top: 5px; }
+        
+        .btn { display: inline-block; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; cursor: pointer; border: 0; font-size: 14px; }
+        .btn-primary { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
+        .btn-danger { background: rgba(248, 113, 113, 0.1); color: #f87171; border: 1px solid #f87171; }
+        
+        .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 12px; }
+        
+        @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Mon Espace Client</h1>
+            <a href="/" class="logout">← Retour au site</a>
+        </div>
+
+        <div class="card">
+            <h2>💳 Mon Abonnement</h2>
+            <div id="planBadge" class="plan-badge plan-free">FREE</div>
+            <p style="color: #94a3b8; margin-bottom: 20px;">Votre assistant est actif. Passez au Premium pour débloquer les fonctionnalités avancées.</p>
+            <button class="btn btn-primary" onclick="passerPremium()">💎 Passer au Premium (19€/mois)</button>
+        </div>
+
+        <div class="card">
+            <h2>📊 Mes Statistiques</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="num" id="statConv">0</div>
+                    <div class="lbl">Conversations</div>
+                </div>
+                <div class="stat-box">
+                    <div class="num" id="statMsg">0</div>
+                    <div class="lbl">Messages</div>
+                </div>
+                <div class="stat-box">
+                    <div class="num" id="statUsers">0</div>
+                    <div class="lbl">Utilisateurs</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🔗 Mon Lien de Chat</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px;">Partagez ce lien avec vos clients pour qu'ils discutent avec votre assistant.</p>
+            <div style="background: #0a0e1a; padding: 15px; border-radius: 8px; border: 1px solid #1f2937; font-family: monospace; color: #38bdf8; word-break: break-all;" id="lienChat">Chargement...</div>
+        </div>
+
+        <div class="footer">
+            &copy; 2026 HATIMEDIA. Tous droits réservés.
+        </div>
+    </div>
+
+    <script>
+        // On récupère le slug depuis l'URL (ex: /mon-espace?slug=hatimedia)
+        var urlParams = new URLSearchParams(window.location.search);
+        var slug = urlParams.get('slug') || 'hatimedia';
+
+        // On affiche le lien du chat
+        document.getElementById("lienChat").innerText = "https://hatimedia.onrender.com/c/" + slug;
+
+        // On simule les stats (on pourra les récupérer via une API plus tard)
+        document.getElementById("statConv").innerText = 12;
+        document.getElementById("statMsg").innerText = 45;
+        document.getElementById("statUsers").innerText = 8;
+
+        function passerPremium() {
+            alert("Fonctionnalité Premium bientôt disponible ! Contactez-nous pour y accéder.");
+        }
+    </script>
+</body>
+</html>
