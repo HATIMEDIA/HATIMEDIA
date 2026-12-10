@@ -763,8 +763,9 @@ app.post("/api/rdv-client", async (req, res) => {
         const { slug, patientName, patientEmail, date, heure } = req.body;
         if (!slug || !patientName || !date) return res.status(400).json({ ok: false, error: "Champs manquants." });
 
-        const clientInfo = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
+        const clientInfo = await pool.query("SELECT name, email FROM clients WHERE slug = $1", [slug]);
         const doctorName = clientInfo.rows.length > 0 ? clientInfo.rows[0].name : "Client HATIMEDIA";
+        const clientEmail = clientInfo.rows.length > 0 ? clientInfo.rows[0].email : null;
         const fullDate = new Date(`${date}T${heure || "09:00"}:00`);
 
         await pool.query(
@@ -772,6 +773,31 @@ app.post("/api/rdv-client", async (req, res) => {
              VALUES ($1, $2, $3, $4, $5, $6)`,
             [doctorName, "Rendez-vous via Chat", "En ligne", patientName, patientEmail || "non-renseigné", fullDate]
         );
+
+        // 🔔 NOUVEAU : Envoi de l'email au patron
+        if (clientEmail) {
+            try {
+                const { Resend } = require("resend");
+                const resend = new Resend(process.env.RESEND_API_KEY);
+                
+                await resend.emails.send({
+                    from: "HATIMEDIA <onboarding@resend.dev>",
+                    to: clientEmail,
+                    subject: `📅 Nouveau RDV : ${patientName}`,
+                    html: `<p>Bonjour ${doctorName},</p>
+                           <p>Un nouveau rendez-vous a été pris via votre chat.</p>
+                           <ul>
+                               <li><strong>Client :</strong> ${patientName}</li>
+                               <li><strong>Email :</strong> ${patientEmail || 'Non renseigné'}</li>
+                               <li><strong>Date :</strong> ${date} à ${heure || '09:00'}</li>
+                           </ul>`
+                });
+                console.log(`✅ Email envoyé à ${clientEmail} pour le RDV de ${patientName}`);
+            } catch (mailErr) {
+                console.error("❌ Erreur envoi email au patron :", mailErr);
+                // On ne bloque pas le RDV si l'email échoue
+            }
+        }
 
         res.json({ ok: true, message: "Rendez-vous enregistré !" });
     } catch (e) { 
