@@ -799,5 +799,25 @@ app.get("/mon-espace", (req, res) => {
     res.sendFile(require("path").join(__dirname, "public", "mon-espace.html"));
 });
 
+app.get("/api/client/:slug/recent-messages", async (req, res) => {
+    try {
+        const clientResult = await pool.query("SELECT id FROM clients WHERE slug = $1", [req.params.slug]);
+        if (clientResult.rows.length === 0) return res.json({ ok: true, messages: [] });
+        const clientId = clientResult.rows[0].id;
+        
+        const msgs = await pool.query(`
+            SELECT m.content, m.role, m.created_at
+            FROM messages m
+            JOIN conversations c ON m.conversation_id = c.id
+            WHERE c.client_id = $1
+            ORDER BY m.created_at DESC LIMIT 5
+        `, [clientId]);
+        
+        res.json({ ok: true, messages: msgs.rows });
+    } catch(e) { res.status(500).json({ ok: false }); }
+});
+
+
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
