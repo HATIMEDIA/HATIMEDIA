@@ -122,5 +122,20 @@ fetch("/api/client/" + slug + "/recent-messages")
     });
     
     </script>
+
+        <div class="card">
+            <h2>🤖 Demandez à votre Assistant CRM</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question sur votre activité (ex: "Quels sont mes derniers RDV ?", "Combien de messages ai-je reçu ?")</p>
+            
+            <div id="chat-history" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
+                <!-- Les messages s'afficheront ici -->
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="crm-input" placeholder="Votre question..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
+                <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
+            </div>
+        </div>
+    
 </body>
 </html>
