@@ -949,5 +949,32 @@ app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req,
     }
 });
 
+app.get("/api/client/:slug/contacts", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        // On récupère l'ID du client
+        const clientResult = await pool.query("SELECT id FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.json({ ok: true, contacts: [] });
+        const clientId = clientResult.rows[0].id;
+
+        // On cherche tous les utilisateurs (anonymes ou non) qui ont discuté avec ce client
+        const result = await pool.query(`
+            SELECT u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction
+            FROM users u
+            JOIN conversations c ON c.user_id = u.id
+            JOIN messages m ON m.conversation_id = c.id
+            WHERE c.client_id = $1
+            GROUP BY u.email
+            ORDER BY last_interaction DESC
+            LIMIT 20
+        `, [clientId]);
+
+        res.json({ ok: true, contacts: result.rows });
+    } catch (e) { 
+        res.status(500).json({ ok: false, error: e.message }); 
+    }
+});
+
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
