@@ -915,7 +915,7 @@ app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req,
         if (!req.file) return res.status(400).json({ ok: false, error: "Aucun audio reçu." });
 
         // 1. On transcrit l'audio avec Whisper (OpenAI)
-        const audioFile = new File([req.file.buffer], "audio.webm", { type: req.file.mimetype });
+       const audioFile = new File([req.file.buffer], req.file.originalname, { type: req.file.mimetype });
         
         const transcription = await client.audio.transcriptions.create({
             file: audioFile,
