@@ -905,6 +905,49 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
 
 const uploadAudio = multer({ storage: multer.memoryStorage() });
 
+// Configuration pour recevoir l'audio
+const uploadAudio = multer({ storage: multer.memoryStorage() });
+
+// Route pour la dictée vocale
+app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        if (!req.file) return res.status(400).json({ ok: false, error: "Aucun audio reçu." });
+
+        // 1. On transcrit l'audio avec Whisper (OpenAI)
+        const audioFile = new File([req.file.buffer], "audio.webm", { type: req.file.mimetype });
+        
+        const transcription = await client.audio.transcriptions.create({
+            file: audioFile,
+            model: "whisper-1",
+            language: "fr"
+        });
+
+        const texteDicte = transcription.text;
+
+        // 2. On demande à GPT de rédiger un compte-rendu propre
+        const clientResult = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
+        const clientName = clientResult.rows.length > 0 ? clientResult.rows[0].name : "l'entreprise";
+
+        const response = await client.responses.create({
+            model: "gpt-5",
+            instructions: `Tu es l'assistant de "${clientName}". Le patron vient de dicter une note vocale. 
+            Voici ce qu'il a dit : "${texteDicte}".
+            Rédige un compte-rendu clair, professionnel et structuré (avec des puces si nécessaire) de ce qu'il a dit.`,
+            input: texteDicte
+        });
+
+        res.json({ 
+            ok: true, 
+            transcription: texteDicte, 
+            report: response.output_text 
+        });
+
+    } catch (e) {
+        console.error("Erreur CRM Voice :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
