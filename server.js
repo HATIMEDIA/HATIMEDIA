@@ -903,7 +903,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
     }
 });
 
-const uploadAudio = multer({ storage: multer.memoryStorage() });
+
 
 // Configuration pour recevoir l'audio
 const uploadAudio = multer({ storage: multer.memoryStorage() });
