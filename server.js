@@ -843,6 +843,65 @@ app.get("/api/client/:slug/recent-messages", async (req, res) => {
     } catch(e) { res.status(500).json({ ok: false }); }
 });
 
+app.post("/api/client/:slug/crm-ask", async (req, res) => {
+    try {
+        const { question } = req.body;
+        const slug = req.params.slug;
+
+        if (!question) return res.status(400).json({ ok: false, error: "Question vide." });
+
+        // 1. On récupère les infos du client
+        const clientResult = await pool.query("SELECT id, name FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        
+        const clientInfo = clientResult.rows[0];
+
+        // 2. On va chercher les VRAIES données dans la base
+        // (Les 5 derniers RDV et le nombre total de messages)
+        const rdvsResult = await pool.query(
+            "SELECT patient_name, appointment_date FROM appointments WHERE doctor_name = $1 ORDER BY appointment_date DESC LIMIT 5",
+            [clientInfo.name]
+        );
+
+        const statsResult = await pool.query(
+            `SELECT 
+                (SELECT COUNT(*) FROM conversations WHERE client_id = $1) as nb_convs,
+                (SELECT COUNT(m.id) FROM messages m JOIN conversations c ON m.conversation_id = c.id WHERE c.client_id = $1) as nb_msgs
+            `,
+            [clientInfo.id]
+        );
+
+        const stats = statsResult.rows[0];
+        const rdvs = rdvsResult.rows;
+
+        // 3. On prépare le contexte pour l'IA
+        let contexteDonnees = `
+        Tu es l'assistant CRM de l'entreprise "${clientInfo.name}".
+        Voici les statistiques actuelles :
+        - Nombre total de conversations : ${stats.nb_convs}
+        - Nombre total de messages : ${stats.nb_msgs}
+        
+        Voici les 5 derniers rendez-vous enregistrés :
+        ${rdvs.length > 0 ? rdvs.map(r => `- ${r.patient_name} le ${new Date(r.appointment_date).toLocaleString('fr-FR')}`).join('\n') : "Aucun rendez-vous."}
+        
+        Réponds à la question du patron de manière professionnelle et concise, en te basant UNIQUEMENT sur ces données.
+        Question : "${question}"
+        `;
+
+        // 4. On demande à l'IA de répondre
+        const response = await client.responses.create({
+            model: "gpt-5",
+            instructions: contexteDonnees,
+            input: question
+        });
+
+        res.json({ ok: true, reply: response.output_text });
+
+    } catch (e) {
+        console.error("Erreur CRM IA :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 
 
 const PORT = process.env.PORT || 3000;
