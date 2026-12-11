@@ -93,6 +93,13 @@
             <div id="recentMessages" style="color: #94a3b8; font-size: 14px;">Chargement des messages...</div>
         </div>
 
+                <!-- NOUVELLE CARTE : RÉPERTOIRE DE CONTACTS -->
+        <div class="card">
+            <h2>👥 Mon Répertoire (Contacts)</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les personnes qui ont discuté avec votre assistant.</p>
+            <div id="contactsList" style="color: #94a3b8; font-size: 14px;">Chargement des contacts...</div>
+        </div>
+
         <!-- NOUVELLE CARTE : ASSISTANT CRM VOCAL & TEXTE -->
         <div class="card">
             <h2>🤖 Demandez à votre Assistant CRM</h2>
@@ -140,6 +147,31 @@
                     `).join("");
                 } else {
                     container.innerHTML = "Aucun message pour le moment.";
+                }
+            });
+
+        // --- CHARGER LE RÉPERTOIRE DE CONTACTS ---
+        fetch("/api/client/" + slug + "/contacts")
+            .then(r => r.json())
+            .then(data => {
+                var container = document.getElementById("contactsList");
+                if (data.ok && data.contacts.length > 0) {
+                    container.innerHTML = data.contacts.map(c => {
+                        let nomAffiche = c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email;
+                        return `
+                        <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="color: #e0e6ed; font-weight: bold;">${nomAffiche}</div>
+                                <div style="font-size: 11px; color: #64748b;">Vu le ${new Date(c.last_interaction).toLocaleString('fr-FR')}</div>
+                            </div>
+                            <div style="background: #1e293b; color: #4ade80; padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold;">
+                                ${c.nb_messages} msg
+                            </div>
+                        </div>
+                        `;
+                    }).join("");
+                } else {
+                    container.innerHTML = "Aucun contact pour le moment.";
                 }
             });
 
