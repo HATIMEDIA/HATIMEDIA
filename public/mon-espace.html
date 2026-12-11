@@ -120,6 +120,51 @@ fetch("/api/client/" + slug + "/recent-messages")
             container.innerHTML = "Aucun message pour le moment.";
         }
     });
+
+            async function askCRM() {
+            var input = document.getElementById("crm-input");
+            var question = input.value.trim();
+            if (!question) return;
+
+            var history = document.getElementById("chat-history");
+
+            // Afficher la question du patron
+            history.innerHTML += `<div style="align-self: flex-end; background: #1e293b; padding: 10px 15px; border-radius: 12px; border-bottom-right-radius: 2px; color: #e0e6ed; max-width: 80%;">${question}</div>`;
+            input.value = "";
+            history.scrollTop = history.scrollHeight;
+
+            // Afficher le "chargement"
+            var loadingId = "loading-" + Date.now();
+            history.innerHTML += `<div id="${loadingId}" style="align-self: flex-start; background: #111827; padding: 10px 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #94a3b8;">🤖 L'assistant réfléchit...</div>`;
+            history.scrollTop = history.scrollHeight;
+
+            try {
+                var r = await fetch("/api/client/" + slug + "/crm-ask", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: question })
+                });
+                var data = await r.json();
+                
+                // On retire le chargement
+                document.getElementById(loadingId).remove();
+
+                if (data.ok) {
+                    history.innerHTML += `<div style="align-self: flex-start; background: #111827; padding: 10px 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #e0e6ed; border: 1px solid #1f2937; max-width: 85%;">${data.reply}</div>`;
+                } else {
+                    history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur : ${data.error}</div>`;
+                }
+            } catch(e) {
+                document.getElementById(loadingId).remove();
+                history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Connexion impossible.</div>`;
+            }
+            history.scrollTop = history.scrollHeight;
+        }
+
+        // Permettre d'appuyer sur "Entrée" pour envoyer
+        document.getElementById("crm-input")?.addEventListener("keypress", function(e) {
+            if (e.key === "Enter") askCRM();
+        });
     
     </script>
 
