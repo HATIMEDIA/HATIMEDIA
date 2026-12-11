@@ -185,7 +185,7 @@
             if (e.key === "Enter") askCRM();
         });
 
-        // --- ASSISTANT CRM (VOCAL) ---
+               // --- ASSISTANT CRM (VOCAL) ---
         let mediaRecorder;
         let audioChunks = [];
         let isRecording = false;
@@ -197,14 +197,28 @@
             if (!isRecording) {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
+                    
+                    // Détection du format supporté par le navigateur
+                    let mimeType = 'audio/webm';
+                    if (!MediaRecorder.isTypeSupported(mimeType)) {
+                        mimeType = 'audio/mp4'; // Pour Safari / iOS
+                    }
+                    
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
                     
                     mediaRecorder.ondataavailable = event => {
-                        audioChunks.push(event.data);
+                        if (event.data.size > 0) {
+                            audioChunks.push(event.data);
+                        }
                     };
 
                     mediaRecorder.onstop = async () => {
-                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        if (audioChunks.length === 0) {
+                            alert("Aucun son n'a été capté. Vérifiez votre micro.");
+                            return;
+                        }
+
+                        const audioBlob = new Blob(audioChunks, { type: mimeType });
                         audioChunks = [];
                         
                         micBtn.innerHTML = "🎤";
@@ -212,7 +226,9 @@
                         history.innerHTML += `<div id="audio-loading" style="align-self: flex-end; color: #94a3b8; font-size: 12px;">🎙️ Analyse de la note vocale...</div>`;
 
                         const formData = new FormData();
-                        formData.append("audio", audioBlob, "note.webm");
+                        // On donne la bonne extension selon le format (mp4 ou webm)
+                        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+                        formData.append("audio", audioBlob, `note.${ext}`);
 
                         try {
                             const r = await fetch("/api/client/" + slug + "/crm-voice", {
@@ -225,6 +241,8 @@
                             if (data.ok) {
                                 history.innerHTML += `<div style="align-self: flex-end; background: #1e293b; padding: 10px 15px; border-radius: 12px; color: #e0e6ed; font-style: italic; font-size: 13px; margin-bottom: 5px;">🎙️ "${data.transcription}"</div>`;
                                 history.innerHTML += `<div style="align-self: flex-start; background: #111827; padding: 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #e0e6ed; border: 1px solid #1f2937; white-space: pre-wrap;">${data.report}</div>`;
+                                // On lit la réponse à voix haute
+                                lireTexte(data.report);
                             } else {
                                 history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur : ${data.error}</div>`;
                             }
