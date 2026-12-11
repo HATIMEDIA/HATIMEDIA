@@ -26,19 +26,25 @@
         
         .btn { display: inline-block; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; cursor: pointer; border: 0; font-size: 14px; }
         .btn-primary { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
-        .btn-danger { background: rgba(248, 113, 113, 0.1); color: #f87171; border: 1px solid #f87171; }
         
         .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 12px; }
         
-                @media (max-width: 768px) {
+        @media (max-width: 768px) { 
             body { padding: 20px 15px; }
             .header { flex-direction: column; gap: 15px; text-align: center; }
             .header h1 { font-size: 24px; }
-            .stats-grid { grid-template-columns: 1fr; } /* Les stats s'empilent */
+            .stats-grid { grid-template-columns: 1fr; }
             .card { padding: 20px; }
             .card h2 { font-size: 18px; }
             .stat-box .num { font-size: 24px; }
-            .btn { width: 100%; text-align: center; } /* Le bouton prend toute la largeur */
+            .btn { width: 100%; text-align: center; }
+        }
+
+        /* Animation du micro */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
     </style>
 </head>
@@ -79,61 +85,74 @@
             <p style="color: #94a3b8; margin-bottom: 15px;">Partagez ce lien avec vos clients pour qu'ils discutent avec votre assistant.</p>
             <div style="background: #0a0e1a; padding: 15px; border-radius: 8px; border: 1px solid #1f2937; font-family: monospace; color: #38bdf8; word-break: break-all;" id="lienChat">Chargement...</div>
         </div>
+
         <div class="card">
-    <h2>💬 Derniers messages reçus</h2>
-    <div id="recentMessages" style="color: #94a3b8; font-size: 14px;">Chargement des messages...</div>
-</div>
+            <h2>💬 Derniers messages reçus</h2>
+            <div id="recentMessages" style="color: #94a3b8; font-size: 14px;">Chargement des messages...</div>
+        </div>
+
+        <!-- NOUVELLE CARTE : ASSISTANT CRM VOCAL & TEXTE -->
+        <div class="card">
+            <h2>🤖 Demandez à votre Assistant CRM</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question écrite ou utilisez le micro 🎤 pour dicter une note.</p>
+            
+            <div id="chat-history" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
+                <!-- Les messages s'afficheront ici -->
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="crm-input" placeholder="Votre question..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
+                <button id="mic-btn" onclick="toggleRecording()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: #334155; color: white; font-weight: bold; cursor: pointer; font-size: 18px;">🎤</button>
+                <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
+            </div>
+        </div>
+
         <div class="footer">
             &copy; 2026 HATIMEDIA. Tous droits réservés.
         </div>
     </div>
 
     <script>
-        // On récupère le slug depuis l'URL (ex: /mon-espace?slug=hatimedia)
         var urlParams = new URLSearchParams(window.location.search);
         var slug = urlParams.get('slug') || 'hatimedia';
 
-        // On affiche le lien du chat
         document.getElementById("lienChat").innerText = "https://hatimedia.onrender.com/c/" + slug;
-
-        // On simule les stats (on pourra les récupérer via une API plus tard)
-        document.getElementById("statConv").innerText = 12;
-        document.getElementById("statMsg").innerText = 45;
-        document.getElementById("statUsers").innerText = 8;
+        document.getElementById("statConv").innerText = "12";
+        document.getElementById("statMsg").innerText = "45";
+        document.getElementById("statUsers").innerText = "8";
 
         function passerPremium() {
             alert("Fonctionnalité Premium bientôt disponible ! Contactez-nous pour y accéder.");
         }
-    
-    // Charger les derniers messages
-fetch("/api/client/" + slug + "/recent-messages")
-    .then(r => r.json())
-    .then(data => {
-        var container = document.getElementById("recentMessages");
-        if (data.ok && data.messages.length > 0) {
-            container.innerHTML = data.messages.map(m => `
-                <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937;">
-                    <strong style="color: ${m.role === 'user' ? '#4ade80' : '#38bdf8'};">${m.role === 'user' ? 'Client' : 'IA'} :</strong> ${m.content.substring(0, 100)}...
-                </div>
-            `).join("");
-        } else {
-            container.innerHTML = "Aucun message pour le moment.";
-        }
-    });
 
-            async function askCRM() {
+        // --- CHARGER LES DERNIERS MESSAGES ---
+        fetch("/api/client/" + slug + "/recent-messages")
+            .then(r => r.json())
+            .then(data => {
+                var container = document.getElementById("recentMessages");
+                if (data.ok && data.messages.length > 0) {
+                    container.innerHTML = data.messages.map(m => `
+                        <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937;">
+                            <strong style="color: ${m.role === 'user' ? '#4ade80' : '#38bdf8'};">${m.role === 'user' ? 'Client' : 'IA'} :</strong> ${m.content.substring(0, 100)}...
+                        </div>
+                    `).join("");
+                } else {
+                    container.innerHTML = "Aucun message pour le moment.";
+                }
+            });
+
+        // --- ASSISTANT CRM (TEXTE) ---
+        async function askCRM() {
             var input = document.getElementById("crm-input");
             var question = input.value.trim();
             if (!question) return;
 
             var history = document.getElementById("chat-history");
 
-            // Afficher la question du patron
             history.innerHTML += `<div style="align-self: flex-end; background: #1e293b; padding: 10px 15px; border-radius: 12px; border-bottom-right-radius: 2px; color: #e0e6ed; max-width: 80%;">${question}</div>`;
             input.value = "";
             history.scrollTop = history.scrollHeight;
 
-            // Afficher le "chargement"
             var loadingId = "loading-" + Date.now();
             history.innerHTML += `<div id="${loadingId}" style="align-self: flex-start; background: #111827; padding: 10px 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #94a3b8;">🤖 L'assistant réfléchit...</div>`;
             history.scrollTop = history.scrollHeight;
@@ -146,7 +165,6 @@ fetch("/api/client/" + slug + "/recent-messages")
                 });
                 var data = await r.json();
                 
-                // On retire le chargement
                 document.getElementById(loadingId).remove();
 
                 if (data.ok) {
@@ -161,26 +179,77 @@ fetch("/api/client/" + slug + "/recent-messages")
             history.scrollTop = history.scrollHeight;
         }
 
-        // Permettre d'appuyer sur "Entrée" pour envoyer
         document.getElementById("crm-input")?.addEventListener("keypress", function(e) {
             if (e.key === "Enter") askCRM();
         });
-    
-    </script>
 
-        <div class="card">
-            <h2>🤖 Demandez à votre Assistant CRM</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question sur votre activité (ex: "Quels sont mes derniers RDV ?", "Combien de messages ai-je reçu ?")</p>
-            
-            <div id="chat-history" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
-                <!-- Les messages s'afficheront ici -->
-            </div>
-            
-            <div style="display: flex; gap: 10px;">
-                <input type="text" id="crm-input" placeholder="Votre question..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
-                <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
-            </div>
-        </div>
-    
+        // --- ASSISTANT CRM (VOCAL) ---
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+
+        async function toggleRecording() {
+            const micBtn = document.getElementById("mic-btn");
+            const history = document.getElementById("chat-history");
+
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                        audioChunks = [];
+                        
+                        micBtn.innerHTML = "🎤";
+                        micBtn.style.background = "#334155";
+                        history.innerHTML += `<div id="audio-loading" style="align-self: flex-end; color: #94a3b8; font-size: 12px;">🎙️ Analyse de la note vocale...</div>`;
+
+                        const formData = new FormData();
+                        formData.append("audio", audioBlob, "note.webm");
+
+                        try {
+                            const r = await fetch("/api/client/" + slug + "/crm-voice", {
+                                method: "POST",
+                                body: formData
+                            });
+                            const data = await r.json();
+                            document.getElementById("audio-loading").remove();
+
+                            if (data.ok) {
+                                history.innerHTML += `<div style="align-self: flex-end; background: #1e293b; padding: 10px 15px; border-radius: 12px; color: #e0e6ed; font-style: italic; font-size: 13px; margin-bottom: 5px;">🎙️ "${data.transcription}"</div>`;
+                                history.innerHTML += `<div style="align-self: flex-start; background: #111827; padding: 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #e0e6ed; border: 1px solid #1f2937; white-space: pre-wrap;">${data.report}</div>`;
+                            } else {
+                                history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur : ${data.error}</div>`;
+                            }
+                        } catch(e) {
+                            document.getElementById("audio-loading").remove();
+                            history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur de connexion.</div>`;
+                        }
+                        history.scrollTop = history.scrollHeight;
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    micBtn.innerHTML = "⏹️";
+                    micBtn.style.background = "#ef4444";
+                    micBtn.style.animation = "pulse 1.5s infinite";
+                } catch (err) {
+                    alert("Impossible d'accéder au micro. Vérifiez les permissions de votre navigateur.");
+                }
+            } else {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                isRecording = false;
+                micBtn.innerHTML = "🎤";
+                micBtn.style.background = "#334155";
+                micBtn.style.animation = "none";
+            }
+        }
+    </script>
 </body>
 </html>
