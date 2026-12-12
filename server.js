@@ -122,7 +122,7 @@ app.post("/api/chat-public", async (req, res) => {
         }
 
         const response = await client.responses.create({
-            model: "gpt-5",
+            model: "gpt-6.2-sol",
             instructions: promptAgent + "\n" + contexteInstruction + "\nTermine par un rappel de prudence si c'est médical.",
             input: historique.rows.slice(-6).map(m => ({ role: m.role, content: m.content }))
         });
@@ -135,7 +135,7 @@ app.post("/api/chat-public", async (req, res) => {
                 const histStr = historique.rows.map(m => m.content).join("\n");
                 if (histStr.toLowerCase().includes("paris") || histStr.toLowerCase().includes("toulouse") || histStr.toLowerCase().includes("gmail.com")) {
                     const extractRes = await client.responses.create({
-                        model: "gpt-5",
+                        model: "gpt-6.2-sol",
                         instructions: 'Extrais le nom, l\'email, la spécialité et la ville depuis le texte. Réponds UNIQUEMENT en JSON valide: {"nom":"...", "email":"...", "specialite":"...", "ville":"..."}',
                         input: histStr
                     });
@@ -909,7 +909,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
 
         // 4. On demande à l'IA de répondre
         const response = await client.responses.create({
-            model: "gpt-5",
+            model: "gpt-6.2-sol",
             instructions: contexteDonnees,
             input: question
         });
@@ -949,7 +949,7 @@ app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req,
         const clientName = clientResult.rows.length > 0 ? clientResult.rows[0].name : "l'entreprise";
 
         const response = await client.responses.create({
-            model: "gpt-5",
+            model: "gpt-6.2-sol",
             instructions: `Tu es l'assistant de "${clientName}". Le patron vient de dicter une note vocale. 
             Voici ce qu'il a dit : "${texteDicte}".
             Rédige un compte-rendu clair, professionnel et structuré (avec des puces si nécessaire) de ce qu'il a dit.`,
