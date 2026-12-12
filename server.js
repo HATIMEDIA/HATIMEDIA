@@ -577,7 +577,7 @@ app.post("/api/chat-client", async (req, res) => {
 
         // 7. Appel OpenAI (C'EST CE BLOC QUI MANQUAIT !)
         const response = await client.responses.create({
-            model: "gpt-5",
+            model: "gpt-6.2-sol",
             instructions: promptSysteme,
             input: historique.rows.slice(-6).map(m => ({
                 role: m.role,
