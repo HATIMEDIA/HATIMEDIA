@@ -510,7 +510,7 @@ app.post("/api/chat-client", async (req, res) => {
         const clientInfo = clientResult.rows[0];
 
         // 2. Trouver ou créer l'utilisateur anonyme (rattaché au client)
-        const userId = await getOrCreateAnonymousUser(sessionId, clientInfo.id);
+                const userId = await getOrCreateAnonymousUser(sessionId, clientInfo.id, userName, userEmail);
 
         // 3. Trouver ou créer la conversation
         let conversationId = conversationIdRecu;
