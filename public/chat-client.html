@@ -379,6 +379,30 @@
                 errorDiv.innerText = "Erreur de connexion au serveur.";
             }
         }
+
+                // --- GESTION DE L'IDENTITÉ ---
+        var userName = localStorage.getItem("hatimedia_name_" + slug);
+        var userEmail = localStorage.getItem("hatimedia_email_" + slug);
+
+        // Si on n'a pas de nom, on affiche la fenêtre
+        if (!userName) {
+            document.getElementById("identityModal").style.display = "flex";
+        }
+
+        function sauvegarderIdentite() {
+            var nom = document.getElementById("userNameInput").value.trim();
+            var email = document.getElementById("userEmailInput").value.trim();
+            if (!nom) return alert("Merci de donner votre prénom.");
+            
+            userName = nom;
+            userEmail = email;
+            localStorage.setItem("hatimedia_name_" + slug, nom);
+            if (email) localStorage.setItem("hatimedia_email_" + slug, email);
+            
+            document.getElementById("identityModal").style.display = "none";
+        }
+
+
         
     </script>
 </body>
