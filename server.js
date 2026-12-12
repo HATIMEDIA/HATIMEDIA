@@ -37,8 +37,25 @@ app.post("/api/register", async (req, res) => { try { const hash = await bcrypt.
 app.post("/api/login", async (req, res) => { try { const r = await pool.query("SELECT * FROM users WHERE email = $1", [req.body.email]); if (!r.rows.length) return res.status(401).json({ error: "Erreur" }); const u = r.rows[0]; if (!(await bcrypt.compare(req.body.password, u.password_hash))) return res.status(401).json({ error: "Erreur" }); const t = jwt.sign({ userId: u.id, email: u.email }, process.env.JWT_SECRET, { expiresIn: "7d" }); res.json({ ok: true, token: t }); } catch (e) { res.status(500).json({ error: "Erreur" }); } });
 function verifierToken(req, res, next) { const a = req.headers.authorization; if (!a || !a.startsWith("Bearer ")) return res.status(401).json({ error: "Token" }); try { req.user = jwt.verify(a.substring(7), process.env.JWT_SECRET); next(); } catch (e) { return res.status(401).json({ error: "Token" }); } }
 
-async function getOrCreateAnonymousUser(sessionId, clientId) { if (!sessionId) throw new Error("Session invalide"); const propre = sessionId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64); const email = `anon_${propre}@hatimedia.local`; const e = await pool.query(`SELECT id FROM users WHERE email = $1`, [email]); if (e.rows.length) return e.rows[0].id; const c = await pool.query(`INSERT INTO users (email, password_hash, client_id) VALUES ($1, $2, $3) RETURNING id`, [email, "NO_LOGIN", clientId || null]); return c.rows[0].id; }
-
+async function getOrCreateAnonymousUser(sessionId, clientId, userName = null, userEmail = null) { 
+    if (!sessionId) throw new Error("Session invalide"); 
+    const propre = sessionId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64); 
+    
+    // On utilise le vrai email s'il est fourni, sinon on génère un email anonyme
+    const email = userEmail || `anon_${propre}@hatimedia.local`; 
+    
+    // On cherche si l'utilisateur existe déjà
+    const e = await pool.query(`SELECT id FROM users WHERE email = $1`, [email]); 
+    if (e.rows.length) {
+        // S'il existe et qu'on a un nom, on met à jour son nom
+        if (userName) await pool.query(`UPDATE users SET name = $1 WHERE id = $2`, [userName, e.rows[0].id]);
+        return e.rows[0].id; 
+    }
+    
+    // Sinon, on le crée avec son nom et son email
+    const c = await pool.query(`INSERT INTO users (email, name, password_hash, client_id) VALUES ($1, $2, $3, $4) RETURNING id`, [email, userName, "NO_LOGIN", clientId || null]); 
+    return c.rows[0].id; 
+}
 // CHAT PUBLIC
 app.post("/api/chat-public", async (req, res) => {
     try {
