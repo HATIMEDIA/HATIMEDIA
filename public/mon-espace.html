@@ -150,14 +150,16 @@
                 }
             });
 
-        // --- CHARGER LE RÉPERTOIRE DE CONTACTS ---
+                // --- CHARGER LE RÉPERTOIRE DE CONTACTS ---
         fetch("/api/client/" + slug + "/contacts")
             .then(r => r.json())
             .then(data => {
                 var container = document.getElementById("contactsList");
                 if (data.ok && data.contacts.length > 0) {
                     container.innerHTML = data.contacts.map(c => {
-                        let nomAffiche = c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email;
+                        // ⬇️ LA CORRECTION EST ICI ⬇️
+                        let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
+                        
                         return `
                         <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center;">
                             <div>
@@ -174,7 +176,6 @@
                     container.innerHTML = "Aucun contact pour le moment.";
                 }
             });
-
         // --- ASSISTANT CRM (TEXTE) ---
         async function askCRM() {
             var input = document.getElementById("crm-input");
