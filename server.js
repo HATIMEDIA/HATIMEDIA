@@ -487,10 +487,12 @@ app.get("/api/chat-client/historique/:conversationId", async (req, res) => {
 // ========================================
 app.post("/api/chat-client", async (req, res) => {
     try {
-        const message = (req.body.message || "").trim();
+                const message = (req.body.message || "").trim();
         const sessionId = req.body.sessionId;
         const conversationIdRecu = req.body.conversationId || null;
         const slug = req.body.slug;
+        const userName = req.body.userName || null; // NOUVEAU
+        const userEmail = req.body.userEmail || null; // NOUVEAU
 
         if (!message || !sessionId || !slug) {
             return res.status(400).json({ ok: false, error: "Paramètres manquants (message, sessionId, slug)." });
