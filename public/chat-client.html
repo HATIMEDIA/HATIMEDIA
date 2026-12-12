@@ -302,11 +302,13 @@
                 var r = await fetch("/api/chat-client", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
+                                       body: JSON.stringify({
                         message: texte,
                         sessionId: sessionId,
                         conversationId: conversationId,
-                        slug: slug
+                        slug: slug,
+                        userName: userName,
+                        userEmail: userEmail
                     })
                 });
                 var data = await r.json();
