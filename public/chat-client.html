@@ -357,9 +357,14 @@
             if (e.key === "Enter") { e.preventDefault(); envoyerMessage(); }
         });
 
+         // --- OUVERTURE AUTOMATIQUE DU RDV DEPUIS L'URL ---
+        var urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('open') === 'rdv') {
+            setTimeout(function() { ouvrirModalRdv(); }, 1000); // Ouvre la fenêtre après 1 seconde
+        }
+
         chargerClient();
         input.focus();
-
                 function ouvrirModalRdv() {
             document.getElementById("rdvModal").style.display = "flex";
         }
