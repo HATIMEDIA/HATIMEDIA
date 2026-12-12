@@ -101,6 +101,18 @@
     </div>
 </div>
 
+        <!-- MODAL IDENTITÉ -->
+    <div id="identityModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:#fff; padding:30px; border-radius:20px; width:100%; max-width:350px; text-align:center;">
+            <div style="font-size:40px; margin-bottom:15px;">👋</div>
+            <h2 style="margin-bottom:10px; color:#1f2937; font-size:20px;">Bienvenue !</h2>
+            <p style="color:#64748b; font-size:14px; margin-bottom:20px;">Pour mieux vous servir, pourriez-vous nous laisser votre prénom ?</p>
+            <input type="text" id="userNameInput" placeholder="Votre prénom" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #e2e7f0; border-radius:8px; outline:none; color:#1f2937;">
+            <input type="email" id="userEmailInput" placeholder="Votre email (optionnel)" style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #e2e7f0; border-radius:8px; outline:none; color:#1f2937;">
+            <button onclick="sauvegarderIdentite()" style="width:100%; padding:15px; background:linear-gradient(135deg, #4ade80, #38bdf8); color:#fff; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">Commencer la discussion</button>
+        </div>
+    </div>
+    
     <script>
         var pathParts = window.location.pathname.split("/");
         var slug = pathParts[pathParts.length - 1] || "hatimedia";
