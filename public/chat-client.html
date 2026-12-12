@@ -251,7 +251,7 @@
             return div;
         }
 
-        async function envoyerFichier() {
+               async function envoyerFichier() {
             var file = document.getElementById("fileInput").files[0];
             if (!file) return;
             
@@ -282,7 +282,7 @@
             document.getElementById("fileInput").value = "";
         }
 
-                function ecrireMessage(texte) {
+        function ecrireMessage(texte) {
             var welcome = document.getElementById("welcomeMsg");
             if (welcome) welcome.remove();
             
@@ -298,9 +298,8 @@
                 if (i >= texte.length) {
                     clearInterval(interval);
                 }
-            }, 15); // Vitesse de frappe (15ms par lettre, tu peux changer si tu veux plus rapide/lent)
+            }, 15); // Vitesse de frappe (15ms par lettre)
         }
-
         
         async function envoyerMessage() {
             var texte = input.value.trim();
@@ -322,7 +321,7 @@
                 var r = await fetch("/api/chat-client", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                                       body: JSON.stringify({
+                    body: JSON.stringify({
                         message: texte,
                         sessionId: sessionId,
                         conversationId: conversationId,
@@ -334,7 +333,7 @@
                 var data = await r.json();
                 thinking.remove();
                 if (data.reply) {
-                    ajouterMessage(data.reply, "assistant");
+                    ecrireMessage(data.reply); // ⬅️ C'EST ICI QUE TOUT SE JOUE
                     if (data.conversationId) {
                         conversationId = data.conversationId;
                         localStorage.setItem("hatimedia_conv_" + slug, conversationId);
