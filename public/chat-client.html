@@ -282,6 +282,26 @@
             document.getElementById("fileInput").value = "";
         }
 
+                function ecrireMessage(texte) {
+            var welcome = document.getElementById("welcomeMsg");
+            if (welcome) welcome.remove();
+            
+            var div = document.createElement("div");
+            div.className = "message assistant";
+            chat.appendChild(div);
+            
+            var i = 0;
+            var interval = setInterval(function() {
+                div.textContent += texte.charAt(i);
+                chat.scrollTop = chat.scrollHeight; // Auto-scroll pendant la frappe
+                i++;
+                if (i >= texte.length) {
+                    clearInterval(interval);
+                }
+            }, 15); // Vitesse de frappe (15ms par lettre, tu peux changer si tu veux plus rapide/lent)
+        }
+
+        
         async function envoyerMessage() {
             var texte = input.value.trim();
             if (!texte || enCours || !clientConfig) return;
