@@ -42,7 +42,7 @@ async function extraireContenuMessage(message) {
     });
 
     const response = await client.responses.create({
-        model: "gpt-6.2-sol",
+        model: "gpt-4o",
         instructions: `
 Tu analyses une demande de messagerie.
 
