@@ -976,14 +976,14 @@ app.get("/api/client/:slug/contacts", async (req, res) => {
         if (clientResult.rows.length === 0) return res.json({ ok: true, contacts: [] });
         const clientId = clientResult.rows[0].id;
 
-        // On cherche tous les utilisateurs (anonymes ou non) qui ont discuté avec ce client
+        // On cherche tous les utilisateurs (avec leur nom) qui ont discuté avec ce client
         const result = await pool.query(`
-            SELECT u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction
+            SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction
             FROM users u
             JOIN conversations c ON c.user_id = u.id
             JOIN messages m ON m.conversation_id = c.id
             WHERE c.client_id = $1
-            GROUP BY u.email
+            GROUP BY u.name, u.email
             ORDER BY last_interaction DESC
             LIMIT 20
         `, [clientId]);
