@@ -213,12 +213,19 @@
                 document.documentElement.style.setProperty("--secondary", clientConfig.secondary_color || "#38bdf8");
                 document.getElementById("clientName").textContent = clientConfig.name;
                 document.title = clientConfig.name + " — Chat";
-                    if (clientConfig.whatsapp_number) {
-                    var waBtn = document.getElementById("whatsappBtn");
-                    var cleanNumber = clientConfig.whatsapp_number.replace(/\D/g, ''); // Enlève les espaces/+
-                    var message = encodeURIComponent("Bonjour " + clientConfig.name + ", je viens du chat et je souhaite continuer sur WhatsApp.");
-                    waBtn.href = "https://wa.me/" + cleanNumber + "?text=" + message;
-                    waBtn.style.display = "inline-block";
+                if (clientConfig.whatsapp_number) {
+                        var waBtn = document.getElementById("whatsappBtn");
+                        var cleanNumber = clientConfig.whatsapp_number.replace(/\D/g, '');
+                        var message = encodeURIComponent("Bonjour " + clientConfig.name + ", je viens du chat et je souhaite continuer sur WhatsApp.");
+                        waBtn.href = "https://wa.me/" + cleanNumber + "?text=" + message;
+                        waBtn.style.display = "inline-flex";
+}
+                        if (clientConfig.whatsapp_number) {
+                        var waBtn = document.getElementById("whatsappBtn");
+                        var cleanNumber = clientConfig.whatsapp_number.replace(/\D/g, ''); // Enlève les espaces/+
+                        var message = encodeURIComponent("Bonjour " + clientConfig.name + ", je viens du chat et je souhaite continuer sur WhatsApp.");
+                        waBtn.href = "https://wa.me/" + cleanNumber + "?text=" + message;
+                        waBtn.style.display = "inline-block";
                 }
                 if (clientConfig.logo_url) {
                     document.getElementById("clientLogo").innerHTML = '<img src="' + clientConfig.logo_url + '" alt="logo">';
