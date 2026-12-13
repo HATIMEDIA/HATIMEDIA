@@ -372,6 +372,7 @@ async function creerClient() {
     var slug = document.getElementById("newSlug").value.trim();
     var name = document.getElementById("newName").value.trim();
     var email = document.getElementById("newEmail").value.trim();
+    var whatsapp = document.getElementById("newWhatsapp").value.trim(); // ⬅️ NOUVEAU
     var welcome = document.getElementById("newWelcome").value.trim();
     var primary = document.getElementById("newPrimary").value;
     var secondary = document.getElementById("newSecondary").value;
@@ -392,7 +393,8 @@ async function creerClient() {
                 primary_color: primary, 
                 secondary_color: secondary, 
                 welcome_message: welcome,
-                logo_url: logoUrl 
+                logo_url: logoUrl,
+                whatsapp_number: whatsapp // ⬅️ NOUVEAU
             })
         });
         var data = await r.json();
@@ -405,7 +407,6 @@ async function creerClient() {
         }
     } catch (e) { console.error(e); }
 }
-
 document.getElementById("newLogo")?.addEventListener("change", function(e) {
     var file = e.target.files[0];
     if (file) {
