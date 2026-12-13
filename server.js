@@ -993,5 +993,48 @@ app.get("/api/client/:slug/contacts", async (req, res) => {
     }
 });
 
+// Route Webhook pour Twilio SMS
+app.post("/webhook/twilio-sms", async (req, res) => {
+    const messageEntrant = req.body.Body;
+    const numeroExpediteur = req.body.From;
+
+    console.log(`SMS reçu de ${numeroExpediteur}: ${messageEntrant}`);
+
+    try {
+        // 1. On envoie le message à l'IA de la Pizzeria Roma
+        const response = await client.responses.create({
+            model: "gpt-4o", 
+            instructions: "Tu es l'assistant de la Pizzeria Roma. Réponds de manière brève et sympathique à ce SMS.",
+            input: messageEntrant
+        });
+
+        const reponseIA = response.output_text;
+
+        // 2. On prépare l'envoi du SMS via l'API Twilio (sans librairie externe)
+        const auth = Buffer.from(process.env.TWILIO_ACCOUNT_SID + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64");
+        
+        await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Basic ${auth}`,
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: new URLSearchParams({
+                Body: reponseIA,
+                From: process.env.TWILIO_PHONE_NUMBER,
+                To: numeroExpediteur
+            })
+        });
+
+        console.log(`Réponse envoyée à ${numeroExpediteur}`);
+    } catch (error) {
+        console.error("Erreur Twilio :", error);
+    }
+
+    // On répond à Twilio pour lui dire qu'on a bien reçu le message
+    res.status(200).send('<Response></Response>');
+});
+
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
