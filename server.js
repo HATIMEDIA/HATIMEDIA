@@ -714,11 +714,11 @@ app.post("/api/super-admin/upload-logo", verifierToken, uploadLogo.single("logo"
 // 2. Route pour créer un client (avec le logo_url)
 app.post("/api/super-admin/clients", verifierToken, async (req, res) => {
     try {
-        const { slug, name, email, primary_color, secondary_color, welcome_message, logo_url } = req.body;
+        const { slug, name, email, primary_color, secondary_color, welcome_message, logo_url, whatsapp_number } = req.body;
         const result = await pool.query(
-            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, logo_url, plan, status) 
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'free', 'active') RETURNING *`,
-            [slug, name, email, primary_color, secondary_color, welcome_message, logo_url]
+            `INSERT INTO clients (slug, name, email, primary_color, secondary_color, welcome_message, logo_url, whatsapp_number, plan, status) 
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'free', 'active') RETURNING *`,
+            [slug, name, email, primary_color, secondary_color, welcome_message, logo_url, whatsapp_number]
         );
         res.json({ ok: true, client: result.rows[0] });
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
