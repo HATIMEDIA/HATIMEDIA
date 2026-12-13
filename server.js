@@ -477,8 +477,8 @@ app.get("/c/:slug", (req, res) => {
 // Route API pour récupérer les infos du client
 app.get("/api/client/:slug", async (req, res) => {
     try {
-        const result = await pool.query(
-            `SELECT id, slug, name, logo_url, primary_color, secondary_color, welcome_message, plan, status
+                const result = await pool.query(
+            `SELECT id, slug, name, logo_url, primary_color, secondary_color, welcome_message, plan, status, whatsapp_number
              FROM clients WHERE slug = $1 AND status = 'active'`,
             [req.params.slug]
         );
