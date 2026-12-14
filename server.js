@@ -504,7 +504,7 @@ app.get("/api/chat-client/historique/:conversationId", async (req, res) => {
 // ========================================
 app.post("/api/chat-client", async (req, res) => {
     try {
-                const message = (req.body.message || "").trim();
+        const message = (req.body.message || "").trim();
         const sessionId = req.body.sessionId;
         const conversationIdRecu = req.body.conversationId || null;
         const slug = req.body.slug;
@@ -556,6 +556,20 @@ app.post("/api/chat-client", async (req, res) => {
             [conversationId, message]
         );
 
+                // 🔔 EMAIL AU PATRON
+        try {
+            if (clientInfo.email) {
+                const { Resend } = require("resend");
+                const resend = new Resend(process.env.RESEND_API_KEY);
+                await resend.emails.send({
+                    from: "HATIMEDIA <onboarding@resend.dev>",
+                    to: clientInfo.email,
+                    subject: `💬 Nouveau message de ${userName || "un client"}`,
+                    html: `<p>Nouveau message :</p><blockquote>"${message}"</blockquote>`
+                });
+            }
+        } catch (e) { console.error(e); }
+        
         // 5. Charger l'historique
         const historique = await pool.query(
             `SELECT role, content FROM messages 
