@@ -22,6 +22,9 @@
         #whatsappBtn { background: #25D366; color: white; display: none; font-size: 14px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
         #whatsappBtn:hover { background: #20bd5a; transform: translateY(-1px); }
 
+        #callBtn { background: #3b82f6; color: white; display: none; font-size: 14px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        #callBtn:hover { background: #2563eb; transform: translateY(-1px); }
+
         .voice-btn { width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
         .voice-btn:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
         .voice-btn.active { background: rgba(255,255,255,0.45); }
@@ -45,7 +48,6 @@
         
         .input-area { padding: 14px 16px; background: #fff; border-top: 1px solid #e7ebf2; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
         
-        /* NOUVEAU : Message WhatsApp au-dessus de l'input */
         .whatsapp-suggest { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 15px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; font-size: 13px; color: #166534; }
         .whatsapp-suggest a { background: #25D366; color: white; padding: 6px 14px; border-radius: 20px; text-decoration: none; font-weight: bold; font-size: 12px; transition: background 0.2s; display: inline-flex; align-items: center; gap: 5px; }
         .whatsapp-suggest a:hover { background: #20bd5a; }
@@ -62,7 +64,7 @@
         @media (max-width: 500px) {
             body { padding: 0; }
             .app { height: 100dvh; border-radius: 0; max-width: 100%; box-shadow: none; }
-            .header { padding: 15px; gap: 10px; }
+            .header { padding: 15px; gap: 8px; flex-wrap: wrap; }
             .header h1 { font-size: 16px; }
             .header p { font-size: 11px; }
             .message { max-width: 85%; font-size: 14px; padding: 10px 14px; }
@@ -71,7 +73,7 @@
             .send { width: 42px; height: 42px; font-size: 16px; }
             .voice-btn { width: 38px; height: 38px; font-size: 18px; }
             .header-btn { padding: 6px 10px; font-size: 11px; }
-            #whatsappBtn { padding: 8px 12px; font-size: 12px; }
+            #whatsappBtn, #callBtn { padding: 8px 12px; font-size: 12px; }
         }
     </style>
 </head>
@@ -83,10 +85,8 @@
                 <h1 id="clientName">Chargement...</h1>
                 <p>En ligne · Répond en 5 sec</p>
             </div>
-                       <!-- BOUTON WHATSAPP ET APPEL DANS LE HEADER -->
             <a id="whatsappBtn" href="#" target="_blank">🟢 WhatsApp</a>
-            <a id="callBtn" href="#" style="display:none; background:#3b82f6; color:white; padding:10px 16px; border-radius:8px; text-decoration:none; font-weight:bold; font-size:14px; margin-right:8px;">📞 Appeler</a>
-            
+            <a id="callBtn" href="#" style="display:none;">📞 Appeler</a>
             <button onclick="ouvrirModalRdv()" class="header-btn">📅 RDV</button>
             <button id="muteBtn" onclick="toggleVoice()" class="voice-btn" title="Activer la voix">🔇</button>
         </div>
@@ -96,15 +96,11 @@
                 <p>Chargement...</p>
             </div>
         </div>
-        
-        <!-- ZONE DE SAISIE AVEC MESSAGE WHATSAPP -->
         <div class="input-area">
-            <!-- NOUVEAU : Message WhatsApp au-dessus de la zone de texte -->
             <div id="whatsappSuggest" class="whatsapp-suggest" style="display:none;">
                 <span>💬 Envie de discuter avec un humain ?</span>
                 <a id="whatsappSuggestBtn" href="#" target="_blank">🟢 Continuer sur WhatsApp</a>
             </div>
-            
             <div class="input-row">
                 <input type="file" id="fileInput" style="display:none" onchange="envoyerFichier()">
                 <button class="send" style="background:#e2e7f0; color:#4b5563;" onclick="document.getElementById('fileInput').click()">📎</button>
@@ -177,22 +173,27 @@
                 document.getElementById("clientName").textContent = clientConfig.name;
                 document.title = clientConfig.name + " — Chat";
                 
-                // BOUTON WHATSAPP (Header + Message)
                 if (clientConfig.whatsapp_number) {
                     var cleanNumber = clientConfig.whatsapp_number.replace(/\D/g, '');
                     var message = encodeURIComponent("Bonjour " + clientConfig.name + ", je viens du chat et je souhaite continuer sur WhatsApp.");
                     var waLink = "https://wa.me/" + cleanNumber + "?text=" + message;
                     
-                    // Header
                     var waBtn = document.getElementById("whatsappBtn");
                     waBtn.href = waLink;
                     waBtn.style.display = "inline-flex";
                     
-                    // Message au-dessus de l'input
                     var suggestDiv = document.getElementById("whatsappSuggest");
                     var suggestBtn = document.getElementById("whatsappSuggestBtn");
-                    suggestBtn.href = waLink;
-                    suggestDiv.style.display = "flex";
+                    if (suggestDiv && suggestBtn) {
+                        suggestBtn.href = waLink;
+                        suggestDiv.style.display = "flex";
+                    }
+
+                    var callBtn = document.getElementById("callBtn");
+                    if (callBtn) {
+                        callBtn.href = "tel:" + clientConfig.whatsapp_number;
+                        callBtn.style.display = "inline-flex";
+                    }
                 }
 
                 if (clientConfig.logo_url) { document.getElementById("clientLogo").innerHTML = '<img src="' + clientConfig.logo_url + '" alt="logo" style="width:100%;height:100%;object-fit:cover;">'; }
@@ -284,7 +285,6 @@
             document.getElementById("identityModal").style.display = "none";
         }
 
-        // OUVERTURE AUTO RDV
         var urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('open') === 'rdv') { setTimeout(function() { ouvrirModalRdv(); }, 1000); }
 
