@@ -125,6 +125,18 @@
         </div>
     </div>
 
+    <!-- MODAL IDENTITE (DÉPLACÉ AVANT LE SCRIPT) -->
+    <div id="identityModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+        <div style="background:#fff; padding:30px; border-radius:20px; width:100%; max-width:350px; text-align:center;">
+            <div style="font-size:40px; margin-bottom:15px;">👋</div>
+            <h2 style="margin-bottom:10px; color:#1f2937; font-size:20px;">Bienvenue !</h2>
+            <p style="color:#64748b; font-size:14px; margin-bottom:20px;">Pour mieux vous servir, pourriez-vous nous laisser votre prénom ?</p>
+            <input type="text" id="userNameInput" placeholder="Votre prénom" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #e2e7f0; border-radius:8px; outline:none; color:#1f2937;">
+            <input type="email" id="userEmailInput" placeholder="Votre email (optionnel)" style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #e2e7f0; border-radius:8px; outline:none; color:#1f2937;">
+            <button onclick="sauvegarderIdentite()" style="width:100%; padding:15px; background:linear-gradient(135deg, #4ade80, #38bdf8); color:#fff; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">Commencer la discussion</button>
+        </div>
+    </div>
+
     <script>
         var pathParts = window.location.pathname.split("/");
         var slug = pathParts[pathParts.length - 1] || "hatimedia";
@@ -179,8 +191,7 @@
                     var waLink = "https://wa.me/" + cleanNumber + "?text=" + message;
                     
                     var waBtn = document.getElementById("whatsappBtn");
-                    waBtn.href = waLink;
-                    waBtn.style.display = "inline-flex";
+                    if (waBtn) { waBtn.href = waLink; waBtn.style.display = "inline-flex"; }
                     
                     var suggestDiv = document.getElementById("whatsappSuggest");
                     var suggestBtn = document.getElementById("whatsappSuggestBtn");
@@ -238,6 +249,9 @@
             document.getElementById("fileInput").value = "";
         }
 
+        var userName = localStorage.getItem("hatimedia_name_" + slug) || "";
+        var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
+
         async function envoyerMessage() {
             var texte = input.value.trim(); if (!texte || enCours || !clientConfig) return;
             initAudio(); if (voixDispo) window.speechSynthesis.cancel();
@@ -260,8 +274,8 @@
 
         input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); envoyerMessage(); } });
 
-        function ouvrirModalRdv() { document.getElementById("rdvModal").style.display = "flex"; }
-        function fermerModalRdv() { document.getElementById("rdvModal").style.display = "none"; }
+        function ouvrirModalRdv() { var m = document.getElementById("rdvModal"); if (m) m.style.display = "flex"; }
+        function fermerModalRdv() { var m = document.getElementById("rdvModal"); if (m) m.style.display = "none"; }
 
         async function envoyerRdv() {
             var nom = document.getElementById("rdvNom").value.trim(); var email = document.getElementById("rdvEmail").value.trim(); var date = document.getElementById("rdvDate").value; var heure = document.getElementById("rdvHeure").value; var errorDiv = document.getElementById("rdvError");
@@ -274,15 +288,23 @@
             } catch (e) { errorDiv.innerText = "Erreur de connexion au serveur."; }
         }
 
-        // IDENTITE
-        var userName = localStorage.getItem("hatimedia_name_" + slug);
-        var userEmail = localStorage.getItem("hatimedia_email_" + slug);
-        if (!userName) { document.getElementById("identityModal").style.display = "flex"; }
+        // IDENTITE (avec protection null)
+        (function initIdentity() {
+            var identityModal = document.getElementById("identityModal");
+            if (!userName && identityModal) { identityModal.style.display = "flex"; }
+        })();
+
         function sauvegarderIdentite() {
-            var nom = document.getElementById("userNameInput").value.trim(); var email = document.getElementById("userEmailInput").value.trim();
+            var nomInput = document.getElementById("userNameInput");
+            var emailInput = document.getElementById("userEmailInput");
+            var identityModal = document.getElementById("identityModal");
+            var nom = nomInput ? nomInput.value.trim() : "";
+            var email = emailInput ? emailInput.value.trim() : "";
             if (!nom) return alert("Merci de donner votre prénom.");
-            userName = nom; userEmail = email; localStorage.setItem("hatimedia_name_" + slug, nom); if (email) localStorage.setItem("hatimedia_email_" + slug, email);
-            document.getElementById("identityModal").style.display = "none";
+            userName = nom; userEmail = email;
+            localStorage.setItem("hatimedia_name_" + slug, nom);
+            if (email) localStorage.setItem("hatimedia_email_" + slug, email);
+            if (identityModal) identityModal.style.display = "none";
         }
 
         var urlParams = new URLSearchParams(window.location.search);
@@ -290,17 +312,5 @@
 
         chargerClient(); input.focus();
     </script>
-    
-    <!-- MODAL IDENTITE -->
-    <div id="identityModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:20px;">
-        <div style="background:#fff; padding:30px; border-radius:20px; width:100%; max-width:350px; text-align:center;">
-            <div style="font-size:40px; margin-bottom:15px;">👋</div>
-            <h2 style="margin-bottom:10px; color:#1f2937; font-size:20px;">Bienvenue !</h2>
-            <p style="color:#64748b; font-size:14px; margin-bottom:20px;">Pour mieux vous servir, pourriez-vous nous laisser votre prénom ?</p>
-            <input type="text" id="userNameInput" placeholder="Votre prénom" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid #e2e7f0; border-radius:8px; outline:none; color:#1f2937;">
-            <input type="email" id="userEmailInput" placeholder="Votre email (optionnel)" style="width:100%; padding:12px; margin-bottom:20px; border:1px solid #e2e7f0; border-radius:8px; outline:none; color:#1f2937;">
-            <button onclick="sauvegarderIdentite()" style="width:100%; padding:15px; background:linear-gradient(135deg, #4ade80, #38bdf8); color:#fff; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">Commencer la discussion</button>
-        </div>
-    </div>
 </body>
 </html>
