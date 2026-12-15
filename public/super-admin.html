@@ -14,20 +14,18 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 .login-box input { width: 100%; padding: 14px 16px; margin: 8px 0; border: 1px solid #334155; border-radius: 12px; background: #0a0e1a; color: #e0e6ed; font-size: 15px; outline: none; }
 .login-box input:focus { border-color: #4ade80; }
 .login-box button { width: 100%; padding: 15px; margin-top: 15px; border: 0; border-radius: 12px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-size: 16px; font-weight: bold; cursor: pointer; }
-.login-box button:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(74,222,128,.4); }
 .login-box .error { margin-top: 12px; color: #f87171; text-align: center; font-size: 13px; min-height: 20px; }
 .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
 .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #1f2937; }
 .header h1 { font-size: 28px; background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .header .actions { display: flex; gap: 10px; }
-.btn { padding: 10px 20px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e0e6ed; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
-.btn:hover { background: #334155; }
+.btn { padding: 10px 20px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #e0e6ed; font-size: 14px; cursor: pointer; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; }
 .stat-card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; text-align: center; }
 .stat-card .num { font-size: 32px; font-weight: bold; color: #4ade80; }
 .stat-card .lbl { color: #94a3b8; font-size: 13px; margin-top: 5px; }
 .clients-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-.client-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 25px; transition: transform 0.2s, border-color 0.2s; cursor: pointer; }
+.client-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 25px; cursor: pointer; }
 .client-card:hover { transform: translateY(-5px); border-color: #4ade80; }
 .client-card .header-card { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
 .client-card .avatar { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; color: #fff; }
@@ -45,13 +43,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 .modal-content { background: #111827; border-radius: 20px; padding: 30px; max-width: 800px; width: 100%; max-height: 90vh; overflow-y: auto; border: 1px solid #1f2937; position: relative; }
 .modal-content h2 { color: #4ade80; margin-bottom: 20px; }
 .modal-content .close { position: absolute; top: 20px; right: 20px; background: none; border: 0; color: #94a3b8; font-size: 24px; cursor: pointer; }
-.modal-content .close:hover { color: #f87171; }
 .conv-item { padding: 12px; border-bottom: 1px solid #1f2937; }
-.conv-item:last-child { border-bottom: 0; }
 .conv-item .title { font-weight: 600; color: #e0e6ed; margin-bottom: 4px; }
 .conv-item .meta { font-size: 12px; color: #64748b; }
 .btn-premium { background: linear-gradient(90deg, #facc15, #fb923c); color: #0a0e1a; padding: 12px 20px; border: 0; border-radius: 10px; font-weight: bold; cursor: pointer; margin-bottom: 20px; font-size: 14px; }
-.btn-premium:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(250,204,21,.4); }
 .badge-premium { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 10px 16px; border-radius: 10px; font-weight: bold; display: inline-block; margin-bottom: 20px; }
 @media (max-width: 768px) {
     .container { padding: 15px; }
@@ -61,11 +56,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
     .btn { padding: 8px 12px; font-size: 13px; }
     .stats { grid-template-columns: 1fr; }
     .clients-grid { grid-template-columns: 1fr; }
-    .client-card { padding: 20px; }
-    .client-card h3 { font-size: 16px; }
     .modal-content { padding: 20px; width: 95%; }
-    .login-box { padding: 30px 20px; }
-    .login-box h2 { font-size: 20px; }
 }
 </style>
 </head>
@@ -91,7 +82,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 <button class="btn" onclick="deconnexion()">🚪 Déconnexion</button>
 </div>
 </div>
-
 <div class="stats" id="globalStats"></div>
 <div class="clients-grid" id="clientsGrid"></div>
 </div>
@@ -109,28 +99,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
         <div style="flex: 1; background: #4ade80; height: 60%; border-radius: 5px 5px 0 0;"></div>
     </div>
     <div style="display: flex; gap: 10px; margin-top: 10px; color: #64748b; font-size: 12px;">
-        <div style="flex: 1; text-align: center;">Lun</div>
-        <div style="flex: 1; text-align: center;">Mar</div>
-        <div style="flex: 1; text-align: center;">Mer</div>
-        <div style="flex: 1; text-align: center;">Jeu</div>
-        <div style="flex: 1; text-align: center;">Ven</div>
-        <div style="flex: 1; text-align: center;">Sam</div>
-        <div style="flex: 1; text-align: center;">Dim</div>
+        <div style="flex: 1; text-align: center;">Lun</div><div style="flex: 1; text-align: center;">Mar</div><div style="flex: 1; text-align: center;">Mer</div><div style="flex: 1; text-align: center;">Jeu</div><div style="flex: 1; text-align: center;">Ven</div><div style="flex: 1; text-align: center;">Sam</div><div style="flex: 1; text-align: center;">Dim</div>
     </div>
 </div>
-        
+
 <div class="stats" id="medicalStats" style="margin-bottom: 20px;"></div>
 <div class="clients-grid">
-    <div class="client-card" style="cursor: default;">
-        <h3 style="color: #38bdf8; margin-bottom: 15px;">📅 Derniers Rendez-vous (Tous médecins)</h3>
-        <div id="recent-rdvs"></div>
-    </div>
-    <div class="client-card" style="cursor: default;">
-        <h3 style="color: #f59e0b; margin-bottom: 15px;">📋 Dernières Pré-consultations</h3>
-        <div id="recent-consultations"></div>
-    </div>
+    <div class="client-card" style="cursor: default;"><h3 style="color: #38bdf8; margin-bottom: 15px;">📅 Derniers Rendez-vous</h3><div id="recent-rdvs"></div></div>
+    <div class="client-card" style="cursor: default;"><h3 style="color: #f59e0b; margin-bottom: 15px;">📋 Dernières Pré-consultations</h3><div id="recent-consultations"></div></div>
 </div>
-  
+
 <div class="modal" id="modalNouveauClient">
     <div class="modal-content">
         <button class="close" onclick="fermerModalNouveau()">✕</button>
@@ -140,13 +118,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
         <input type="email" id="newEmail" placeholder="Email de contact" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="text" id="newWhatsapp" placeholder="Numéro WhatsApp (ex: +33612345678)" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
         <input type="text" id="newWelcome" placeholder="Message d'accueil" style="width:100%; padding:12px; margin-bottom:10px; border-radius:8px; border:1px solid #334155; background:#0a0e1a; color:white;">
-        
         <label style="display:block; margin-bottom:5px; color:#e0e6ed; font-size:13px;">Logo de l'entreprise (Optionnel)</label>
         <input type="file" id="newLogo" accept="image/*" style="width:100%; padding:10px; margin-bottom:15px; background:#0a0e1a; border:1px solid #334155; border-radius:8px; color:white;">
-        <div id="logoPreview" style="display:none; text-align:center; margin-bottom:15px;">
-            <img id="logoPreviewImg" style="max-height:80px; border-radius:8px; border:1px solid #334155;">
-        </div>
-
+        <div id="logoPreview" style="display:none; text-align:center; margin-bottom:15px;"><img id="logoPreviewImg" style="max-height:80px; border-radius:8px; border:1px solid #334155;"></div>
         <div style="display:flex; gap:10px; margin-bottom:20px;">
             <input type="color" id="newPrimary" value="#4ade80" style="width:50%; height:40px; border:none; border-radius:8px; cursor:pointer;">
             <input type="color" id="newSecondary" value="#38bdf8" style="width:50%; height:40px; border:none; border-radius:8px; cursor:pointer;">
@@ -171,54 +145,37 @@ async function connexion() {
     var password = document.getElementById("loginPassword").value;
     var erreur = document.getElementById("loginError");
     erreur.textContent = "";
-
     try {
-        var r = await fetch("/api/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password })
-        });
+        var r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
         var data = await r.json();
         if (!data.token) throw new Error(data.error || "Erreur");
         localStorage.setItem("hatimedia_token", data.token);
         token = data.token;
         document.getElementById("loginPanel").style.display = "none";
         document.getElementById("mainContainer").style.display = "block";
-        
         chargerClients();
         chargerStatsMedicales();
-    } catch (e) {
-        erreur.textContent = e.message;
-    }
+    } catch (e) { erreur.textContent = e.message; }
 }
 
-function deconnexion() {
-    localStorage.removeItem("hatimedia_token");
-    location.reload();
-}
+function deconnexion() { localStorage.removeItem("hatimedia_token"); location.reload(); }
 
 async function chargerClients() {
     try {
-        var r = await fetch("/api/super-admin/clients", {
-            headers: { "Authorization": "Bearer " + token }
-        });
+        var r = await fetch("/api/super-admin/clients", { headers: { "Authorization": "Bearer " + token } });
         var data = await r.json();
         if (!data.ok) throw new Error(data.error);
-
         var clients = data.clients;
         var totalConvs = clients.reduce(function(s, c) { return s + parseInt(c.nb_conversations || 0); }, 0);
         var totalMsgs = clients.reduce(function(s, c) { return s + parseInt(c.nb_messages || 0); }, 0);
         var totalUsers = clients.reduce(function(s, c) { return s + parseInt(c.nb_users || 0); }, 0);
-
         document.getElementById("globalStats").innerHTML =
             '<div class="stat-card"><div class="num">' + clients.length + '</div><div class="lbl">👥 Clients</div></div>' +
             '<div class="stat-card"><div class="num">' + totalConvs + '</div><div class="lbl">💬 Conversations</div></div>' +
             '<div class="stat-card"><div class="num">' + totalMsgs + '</div><div class="lbl">📨 Messages</div></div>' +
             '<div class="stat-card"><div class="num">' + totalUsers + '</div><div class="lbl">👤 Utilisateurs</div></div>';
-
         var grid = document.getElementById("clientsGrid");
         grid.innerHTML = "";
-
         clients.forEach(function(c) {
             var planClass = c.plan === "premium" ? "plan-premium" : "plan-free";
             var initiale = (c.name || "?").charAt(0).toUpperCase();
@@ -226,40 +183,33 @@ async function chargerClients() {
             card.className = "client-card";
             card.onclick = function() { ouvrirClient(c.id); };
             card.innerHTML =
-                '<div class="header-card">' +
-                '<div class="avatar" style="background: linear-gradient(135deg, ' + (c.primary_color || '#4ade80') + ', ' + (c.secondary_color || '#38bdf8') + ');">' + initiale + '</div>' +
-                '<div><h3>' + c.name + '</h3><div class="slug">/c/' + c.slug + '</div></div>' +
-                '</div>' +
+                '<div class="header-card"><div class="avatar" style="background: linear-gradient(135deg, ' + (c.primary_color || '#4ade80') + ', ' + (c.secondary_color || '#38bdf8') + ');">' + initiale + '</div>' +
+                '<div><h3>' + c.name + '</h3><div class="slug">/c/' + c.slug + '</div></div></div>' +
                 '<span class="plan-badge ' + planClass + '">' + c.plan.toUpperCase() + '</span>' +
-                '<div class="stats-row">' +
-                '<div><div class="n">' + c.nb_conversations + '</div><div class="l">Conv.</div></div>' +
-                '<div><div class="n">' + c.nb_messages + '</div><div class="l">Messages</div></div>' +
-                '<div><div class="n">' + c.nb_users + '</div><div class="l">Users</div></div>' +
-                '</div>';
+                '<div class="stats-row"><div><div class="n">' + c.nb_conversations + '</div><div class="l">Conv.</div></div><div><div class="n">' + c.nb_messages + '</div><div class="l">Messages</div></div><div><div class="n">' + c.nb_users + '</div><div class="l">Users</div></div></div>';
             grid.appendChild(card);
         });
-    } catch (e) {
-        console.error(e);
-        alert("Erreur chargement : " + e.message);
-    }
+    } catch (e) { console.error(e); alert("Erreur : " + e.message); }
 }
 
 async function ouvrirClient(clientId) {
     try {
-        var r = await fetch("/api/super-admin/clients/" + clientId, {
-            headers: { "Authorization": "Bearer " + token }
-        });
+        var r = await fetch("/api/super-admin/clients/" + clientId, { headers: { "Authorization": "Bearer " + token } });
         var data = await r.json();
         if (!data.ok) throw new Error(data.error);
-
         var c = data.client;
         var convs = data.conversations;
-
+        var chatUrl = "https://hatimedia.onrender.com/c/" + c.slug;
+        var qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(chatUrl);
         var html = '<h2>' + c.name + '</h2>' +
             '<p style="color:#94a3b8; margin-bottom:20px;">Slug : <code>/c/' + c.slug + '</code> | Plan : <strong>' + c.plan + '</strong> | Statut : <strong>' + c.status + '</strong></p>' +
-            '<p style="margin-bottom:15px;">🔗 <a href="/c/' + c.slug + '" target="_blank" style="color:#38bdf8;">Ouvrir la page chat →</a></p>';
-
-        // ✏️ CHAMPS ÉDITABLES
+            '<div style="display:flex; gap:15px; align-items:center; margin-bottom:20px; padding:15px; background:#0a0e1a; border-radius:12px; border:1px solid #1f2937;">' +
+                '<img src="' + qrUrl + '" alt="QR Code" style="width:100px; height:100px; border-radius:8px; background:white; padding:5px;">' +
+                '<div style="flex:1;"><div style="color:#94a3b8; font-size:12px; margin-bottom:8px;">🔗 Lien public du chat :</div>' +
+                '<div style="background:#111827; padding:8px 10px; border-radius:6px; font-family:monospace; font-size:12px; color:#38bdf8; word-break:break-all; margin-bottom:8px;">' + chatUrl + '</div>' +
+                '<button onclick="copierLien(\'' + chatUrl + '\')" style="padding:6px 12px; background:#38bdf8; color:#0a0e1a; border:0; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px; margin-right:6px;">📋 Copier</button>' +
+                '<a href="' + chatUrl + '" target="_blank" style="padding:6px 12px; background:#4ade80; color:#0a0e1a; border-radius:6px; font-weight:bold; text-decoration:none; font-size:12px;">Ouvrir →</a>' +
+                '</div></div>';
         html += '<div style="margin-bottom:20px; padding:20px; background:#0a0e1a; border-radius:12px; border:1px solid #1f2937;">' +
             '<h3 style="color:#38bdf8; margin-bottom:15px; font-size:15px;">✏️ Modifier les informations</h3>' +
             '<label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:12px;">Nom de l\'entreprise</label>' +
@@ -268,139 +218,76 @@ async function ouvrirClient(clientId) {
             '<input type="email" id="editEmail" value="' + (c.email || '').replace(/"/g, '&quot;') + '" style="width:100%; padding:10px; margin-bottom:10px; background:#111827; border:1px solid #334155; border-radius:8px; color:white;">' +
             '<label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:12px;">Numéro WhatsApp (format +33...)</label>' +
             '<input type="text" id="editWhatsapp" value="' + (c.whatsapp_number || '').replace(/"/g, '&quot;') + '" placeholder="+33612345678" style="width:100%; padding:10px; margin-bottom:15px; background:#111827; border:1px solid #334155; border-radius:8px; color:white;">' +
-            '<button onclick="sauvegarderInfos(' + c.id + ')" style="padding:10px 20px; background:#4ade80; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer</button>' +
-            '</div>';
-
-        if (c.plan === "premium") {
-            html += '<div class="badge-premium">💎 PREMIUM actif</div>';
-        } else {
-            html += '<button class="btn-premium" onclick="passerPremium(\'' + c.slug + '\')">💎 Passer au Premium (19€/mois)</button>';
-        }
-
-        var promptActuel = c.system_prompt || `Tu es l'assistant virtuel officiel de "${c.name}". Tu réponds de manière professionnelle...`;
-        html += '<div style="margin-top:20px; padding-top:20px; border-top:1px solid #1f2937;">';
-        html += '<label style="display:block; margin-bottom:10px; color:#e0e6ed; font-weight:bold;">🧠 Cerveau de l\'IA (Invite Système)</label>';
-        html += '<textarea id="clientPrompt" style="width:100%; height:120px; background:#0a0e1a; color:white; border:1px solid #334155; border-radius:8px; padding:10px; font-family:monospace; font-size:13px; line-height:1.4;">' + promptActuel + '</textarea>';
-        html += '<button onclick="sauvegarderPrompt(' + c.id + ')" style="margin-top:10px; padding:10px 15px; background:#38bdf8; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer le cerveau</button>';
-        html += '</div>';
-
+            '<button onclick="sauvegarderInfos(' + c.id + ')" style="padding:10px 20px; background:#4ade80; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer</button></div>';
+        if (c.plan === "premium") { html += '<div class="badge-premium">💎 PREMIUM actif</div>'; }
+        else { html += '<button class="btn-premium" onclick="passerPremium(\'' + c.slug + '\')">💎 Passer au Premium (19€/mois)</button>'; }
+        var promptActuel = c.system_prompt || 'Tu es l\'assistant virtuel officiel de "' + c.name + '". Tu réponds de manière professionnelle...';
+        html += '<div style="margin-top:20px; padding-top:20px; border-top:1px solid #1f2937;">' +
+            '<label style="display:block; margin-bottom:10px; color:#e0e6ed; font-weight:bold;">🧠 Cerveau de l\'IA</label>' +
+            '<textarea id="clientPrompt" style="width:100%; height:120px; background:#0a0e1a; color:white; border:1px solid #334155; border-radius:8px; padding:10px; font-family:monospace; font-size:13px;">' + promptActuel + '</textarea>' +
+            '<button onclick="sauvegarderPrompt(' + c.id + ')" style="margin-top:10px; padding:10px 15px; background:#38bdf8; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer le cerveau</button></div>';
         try {
-            var rdvReq = await fetch("/api/super-admin/clients/" + clientId + "/rdvs", {
-                headers: { "Authorization": "Bearer " + token }
-            });
+            var rdvReq = await fetch("/api/super-admin/clients/" + clientId + "/rdvs", { headers: { "Authorization": "Bearer " + token } });
             var rdvData = await rdvReq.json();
             if (rdvData.ok && rdvData.rdvs && rdvData.rdvs.length > 0) {
                 html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#f59e0b;">📅 Rendez-vous récents</h3>';
                 rdvData.rdvs.forEach(function(rdv) {
-                    html += '<div class="conv-item">' +
-                        '<div class="title">' + rdv.patient_name + ' (' + rdv.patient_email + ')</div>' +
-                        '<div class="meta">' + new Date(rdv.appointment_date).toLocaleString('fr-FR') + '</div>' +
-                        '</div>';
+                    html += '<div class="conv-item"><div class="title">' + rdv.patient_name + ' (' + rdv.patient_email + ')</div><div class="meta">' + new Date(rdv.appointment_date).toLocaleString('fr-FR') + '</div></div>';
                 });
             }
-        } catch(e) { console.error(e); }
-
+        } catch(e) {}
         html += '<h3 style="margin-top:25px; margin-bottom:15px; color:#38bdf8;">💬 Dernières conversations</h3>';
-
-        if (convs.length === 0) {
-            html += '<p style="color:#64748b;">Aucune conversation.</p>';
-        } else {
-            convs.forEach(function(conv) {
-                html += '<div class="conv-item">' +
-                    '<div class="title">' + (conv.title || "Sans titre") + '</div>' +
-                    '<div class="meta">' + conv.nb_messages + ' messages · Dernier : ' + (conv.last_message || "-").slice(0, 80) + '</div>' +
-                    '</div>';
-            });
-        }
-
+        if (convs.length === 0) { html += '<p style="color:#64748b;">Aucune conversation.</p>'; }
+        else { convs.forEach(function(conv) { html += '<div class="conv-item"><div class="title">' + (conv.title || "Sans titre") + '</div><div class="meta">' + conv.nb_messages + ' messages · Dernier : ' + (conv.last_message || "-").slice(0, 80) + '</div></div>'; }); }
         document.getElementById("modalContent").innerHTML = html;
         document.getElementById("modal").classList.add("open");
-    } catch (e) {
-        console.error(e);
-    }
+    } catch (e) { console.error(e); }
+}
+
+function copierLien(url) {
+    navigator.clipboard.writeText(url).then(function() { alert("✅ Lien copié !"); })
+    .catch(function() { prompt("Copie ce lien :", url); });
 }
 
 async function sauvegarderInfos(clientId) {
     var name = document.getElementById("editName").value.trim();
     var email = document.getElementById("editEmail").value.trim();
     var whatsapp = document.getElementById("editWhatsapp").value.trim();
-
     try {
         var r = await fetch("/api/super-admin/clients/" + clientId, {
             method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + token
-            },
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                whatsapp_number: whatsapp
-            })
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ name: name, email: email, whatsapp_number: whatsapp })
         });
         var data = await r.json();
-        if (data.ok) {
-            alert("✅ Informations mises à jour !");
-            fermerModal();
-            chargerClients();
-        } else {
-            alert("Erreur : " + data.error);
-        }
-    } catch (e) {
-        console.error(e);
-        alert("Erreur de connexion.");
-    }
+        if (data.ok) { alert("✅ Informations mises à jour !"); fermerModal(); chargerClients(); }
+        else { alert("Erreur : " + data.error); }
+    } catch (e) { alert("Erreur de connexion."); }
 }
 
 async function passerPremium(slug) {
     try {
-        var r = await fetch("/api/stripe/client-checkout", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ slug: slug })
-        });
+        var r = await fetch("/api/stripe/client-checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slug }) });
         var data = await r.json();
-        if (data.ok && data.url) {
-            window.location.href = data.url;
-        } else {
-            alert("❌ " + (data.error || "Erreur"));
-        }
-    } catch (e) {
-        alert("❌ Connexion impossible.");
-    }
+        if (data.ok && data.url) { window.location.href = data.url; }
+        else { alert("❌ " + (data.error || "Erreur")); }
+    } catch (e) { alert("❌ Connexion impossible."); }
 }
 
-function fermerModal() {
-    document.getElementById("modal").classList.remove("open");
-}
-
-function ouvrirModalNouveauClient() {
-    document.getElementById("modalNouveauClient").classList.add("open");
-}
-function fermerModalNouveau() {
-    document.getElementById("modalNouveauClient").classList.remove("open");
-}
+function fermerModal() { document.getElementById("modal").classList.remove("open"); }
+function ouvrirModalNouveauClient() { document.getElementById("modalNouveauClient").classList.add("open"); }
+function fermerModalNouveau() { document.getElementById("modalNouveauClient").classList.remove("open"); }
 
 async function uploaderLogo() {
     var fileInput = document.getElementById("newLogo");
     if (!fileInput || !fileInput.files || fileInput.files.length === 0) return null;
-
     var formData = new FormData();
     formData.append("logo", fileInput.files[0]);
-
     try {
-        var r = await fetch("/api/super-admin/upload-logo", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + token },
-            body: formData
-        });
+        var r = await fetch("/api/super-admin/upload-logo", { method: "POST", headers: { "Authorization": "Bearer " + token }, body: formData });
         var data = await r.json();
-        if (data.ok) return data.url;
-        else return null;
-    } catch (e) { 
-        console.error(e); 
-        return null; 
-    }
+        if (data.ok) return data.url; else return null;
+    } catch (e) { return null; }
 }
 
 async function creerClient() {
@@ -411,46 +298,25 @@ async function creerClient() {
     var welcome = document.getElementById("newWelcome").value.trim();
     var primary = document.getElementById("newPrimary").value;
     var secondary = document.getElementById("newSecondary").value;
-
     if (!slug || !name) return alert("Le slug et le nom sont obligatoires !");
-
     var logoUrl = await uploaderLogo();
-
     try {
         var r = await fetch("/api/super-admin/clients", {
             method: "POST",
-            headers: { 
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + token 
-            },
-            body: JSON.stringify({ 
-                slug, name, email, 
-                primary_color: primary, 
-                secondary_color: secondary, 
-                welcome_message: welcome,
-                logo_url: logoUrl,
-                whatsapp_number: whatsapp
-            })
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify({ slug, name, email, primary_color: primary, secondary_color: secondary, welcome_message: welcome, logo_url: logoUrl, whatsapp_number: whatsapp })
         });
         var data = await r.json();
-        if (data.ok) {
-            fermerModalNouveau();
-            chargerClients();
-            alert("✅ Client créé avec succès !");
-        } else {
-            document.getElementById("errorNewClient").innerText = data.error;
-        }
-    } catch (e) { console.error(e); }
+        if (data.ok) { fermerModalNouveau(); chargerClients(); alert("✅ Client créé !"); }
+        else { document.getElementById("errorNewClient").innerText = data.error; }
+    } catch (e) {}
 }
 
 document.getElementById("newLogo")?.addEventListener("change", function(e) {
     var file = e.target.files[0];
     if (file) {
         var reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById("logoPreviewImg").src = e.target.result;
-            document.getElementById("logoPreview").style.display = "block";
-        }
+        reader.onload = function(e) { document.getElementById("logoPreviewImg").src = e.target.result; document.getElementById("logoPreview").style.display = "block"; };
         reader.readAsDataURL(file);
     }
 });
@@ -460,73 +326,44 @@ async function sauvegarderPrompt(clientId) {
     try {
         var r = await fetch("/api/super-admin/clients/" + clientId + "/prompt", {
             method: "PUT",
-            headers: { 
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + token 
-            },
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
             body: JSON.stringify({ system_prompt: prompt })
         });
         var data = await r.json();
-        if(data.ok) {
-            alert("✅ Cerveau mis à jour !");
-        } else {
-            alert("Erreur : " + data.error);
-        }
-    } catch(e) { console.error(e); }
+        if (data.ok) alert("✅ Cerveau mis à jour !"); else alert("Erreur : " + data.error);
+    } catch (e) {}
 }
 
 async function chargerStatsMedicales() {
     try {
         const headers = { "Authorization": "Bearer " + token };
-        
         const resStats = await fetch('/api/super-admin/stats', { headers });
         const stats = await resStats.json();
-        
         if (stats.ok) {
-            document.getElementById('medicalStats').innerHTML = `
-                <div class="stat-card"><div class="num">${stats.totalRdv}</div><div class="lbl">📅 Rendez-vous</div></div>
-                <div class="stat-card"><div class="num">${stats.totalPatients}</div><div class="lbl">👤 Patients uniques</div></div>
-                <div class="stat-card"><div class="num">${stats.totalConsultations}</div><div class="lbl">📋 Pré-consultations</div></div>
-            `;
+            document.getElementById('medicalStats').innerHTML = '<div class="stat-card"><div class="num">' + stats.totalRdv + '</div><div class="lbl">📅 Rendez-vous</div></div><div class="stat-card"><div class="num">' + stats.totalPatients + '</div><div class="lbl">👤 Patients uniques</div></div><div class="stat-card"><div class="num">' + stats.totalConsultations + '</div><div class="lbl">📋 Pré-consultations</div></div>';
         }
-
         const resActivity = await fetch('/api/super-admin/recent-activity', { headers });
         const activity = await resActivity.json();
-        
         if (activity.ok) {
             const rdvContainer = document.getElementById('recent-rdvs');
             rdvContainer.innerHTML = '';
-            if (activity.rdvs.length === 0) rdvContainer.innerHTML = '<p style="color:#64748b; font-size:13px;">Aucun RDV.</p>';
-            
+            if (activity.rdvs.length === 0) rdvContainer.innerHTML = '<p style="color:#64748b;">Aucun RDV.</p>';
             activity.rdvs.forEach(r => {
                 const date = new Date(r.created_at).toLocaleString('fr-FR');
-                rdvContainer.innerHTML += `
-                    <div class="conv-item">
-                        <div class="title">${r.patient_name} ➔ Dr ${r.doctor_name}</div>
-                        <div class="meta">${date} | ${r.doctor_specialty}</div>
-                    </div>
-                `;
+                rdvContainer.innerHTML += '<div class="conv-item"><div class="title">' + r.patient_name + ' ➔ Dr ' + r.doctor_name + '</div><div class="meta">' + date + ' | ' + r.doctor_specialty + '</div></div>';
             });
-
             const consultContainer = document.getElementById('recent-consultations');
             consultContainer.innerHTML = '';
-            if (activity.consultations.length === 0) consultContainer.innerHTML = '<p style="color:#64748b; font-size:13px;">Aucun bilan.</p>';
-
+            if (activity.consultations.length === 0) consultContainer.innerHTML = '<p style="color:#64748b;">Aucun bilan.</p>';
             activity.consultations.forEach(c => {
                 const date = new Date(c.created_at).toLocaleString('fr-FR');
                 let motif = "Non spécifié";
                 const match = c.content.match(/\*\*Motif\*\* : (.*?)(?:\n|$)/);
                 if (match) motif = match[1];
-                
-                consultContainer.innerHTML += `
-                    <div class="conv-item">
-                        <div class="title">Bilan généré</div>
-                        <div class="meta">Motif : ${motif} | ${date}</div>
-                    </div>
-                `;
+                consultContainer.innerHTML += '<div class="conv-item"><div class="title">Bilan généré</div><div class="meta">Motif : ' + motif + ' | ' + date + '</div></div>';
             });
         }
-    } catch (e) { console.error("Erreur stats médicales:", e); }
+    } catch (e) {}
 }
 
 if (token) {
