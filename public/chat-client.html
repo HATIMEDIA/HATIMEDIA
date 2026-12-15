@@ -15,64 +15,50 @@
         .header .info { flex: 1; }
         .header h1 { font-size: 18px; font-weight: 700; color: #fff; margin: 0; }
         .header p { font-size: 12px; color: rgba(255,255,255,0.85); margin-top: 2px; }
-        
-        .header-btn { background: rgba(255,255,255,0.2); border: 0; color: white; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: background 0.2s; }
+        .header-btn { background: rgba(255,255,255,0.2); border: 0; color: white; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
         .header-btn:hover { background: rgba(255,255,255,0.35); }
-        
         #whatsappBtn { background: #25D366; color: white; display: none; font-size: 14px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-        #whatsappBtn:hover { background: #20bd5a; transform: translateY(-1px); }
-
         #callBtn { background: #3b82f6; color: white; display: none; font-size: 14px; padding: 10px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-        #callBtn:hover { background: #2563eb; transform: translateY(-1px); }
-
-        .voice-btn { width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; transition: background 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; }
-        .voice-btn:hover { background: rgba(255,255,255,0.35); transform: scale(1.05); }
-        .voice-btn.active { background: rgba(255,255,255,0.45); }
-        
+        .voice-btn { width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.2); color: #fff; font-size: 20px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
         .chat { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; background: #f8f9fc; }
         .welcome-msg { text-align: center; padding: 30px 20px; color: #4b5563; background: rgba(255,255,255,0.95); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); margin: auto; }
         .welcome-msg .emoji { font-size: 42px; margin-bottom: 12px; }
-        .welcome-msg p { font-size: 15px; line-height: 1.5; }
-        
-        .message { max-width: 78%; padding: 12px 16px; border-radius: 18px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; animation: msgIn 0.3s ease; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-        @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .message { max-width: 78%; padding: 12px 16px; border-radius: 18px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
         .user { align-self: flex-end; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; border-bottom-right-radius: 5px; }
         .assistant { align-self: flex-start; background: #fff; color: #1f2937; border-bottom-left-radius: 5px; border: 1px solid #e2e7f0; }
-        
-        .thinking { align-self: flex-start; background: #fff; border: 1px solid #e2e7f0; padding: 14px 18px; border-radius: 18px; border-bottom-left-radius: 5px; display: flex; gap: 5px; align-items: center; }
+        .thinking { align-self: flex-start; background: #fff; border: 1px solid #e2e7f0; padding: 14px 18px; border-radius: 18px; display: flex; gap: 5px; align-items: center; }
         .thinking .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; animation: dotBounce 1.4s infinite ease-in-out; }
-        .thinking .dot:nth-child(1) { animation-delay: -0.32s; }
-        .thinking .dot:nth-child(2) { animation-delay: -0.16s; }
-        .thinking .dot:nth-child(3) { animation-delay: 0s; }
+        .thinking .dot:nth-child(1) { animation-delay: -0.32s; } .thinking .dot:nth-child(2) { animation-delay: -0.16s; }
         @keyframes dotBounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
-        
-        .input-area { padding: 14px 16px; background: #fff; border-top: 1px solid #e7ebf2; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-        
+        .input-area { padding: 14px 16px; background: #fff; border-top: 1px solid #e7ebf2; display: flex; flex-direction: column; gap: 10px; }
         .whatsapp-suggest { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 15px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; font-size: 13px; color: #166534; }
-        .whatsapp-suggest a { background: #25D366; color: white; padding: 6px 14px; border-radius: 20px; text-decoration: none; font-weight: bold; font-size: 12px; transition: background 0.2s; display: inline-flex; align-items: center; gap: 5px; }
-        .whatsapp-suggest a:hover { background: #20bd5a; }
-        
+        .whatsapp-suggest a { background: #25D366; color: white; padding: 6px 14px; border-radius: 20px; text-decoration: none; font-weight: bold; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
         .input-row { display: flex; gap: 10px; }
-        #message { flex: 1; min-width: 0; border: 2px solid #e2e7f0; border-radius: 22px; background: #f8f9fc; padding: 12px 18px; font-size: 15px; outline: none; font-family: inherit; transition: border-color 0.2s; }
-        #message:focus { border-color: var(--primary); background: #fff; }
-        .send { width: 48px; height: 48px; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform 0.15s; }
-        .send:hover { transform: scale(1.08); }
-        .send:disabled { opacity: 0.5; cursor: not-allowed; }
+        #message { flex: 1; min-width: 0; border: 2px solid #e2e7f0; border-radius: 22px; background: #f8f9fc; padding: 12px 18px; font-size: 15px; outline: none; }
+        .send { width: 48px; height: 48px; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .footer { padding: 10px; text-align: center; font-size: 11px; color: #9ca3af; background: #fff; border-top: 1px solid #f1f5f9; }
         .footer a { color: var(--primary); text-decoration: none; }
-        
+        /* CONFIRMATION RDV */
+        .confirm-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 10000; align-items: center; justify-content: center; padding: 20px; }
+        .confirm-modal.open { display: flex; }
+        .confirm-box { background: #fff; padding: 35px 30px; border-radius: 20px; width: 100%; max-width: 420px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+        .confirm-check { width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(135deg, #4ade80, #38bdf8); display: flex; align-items: center; justify-content: center; font-size: 38px; color: #fff; margin: 0 auto 20px; }
+        .confirm-box h2 { color: #1f2937; font-size: 22px; margin-bottom: 8px; }
+        .confirm-box p.sub { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+        .confirm-details { background: #f8f9fc; border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: left; }
+        .confirm-details div { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+        .confirm-details div span:first-child { color: #64748b; }
+        .confirm-details div span:last-child { color: #1f2937; font-weight: 600; }
+        .confirm-btn { display: block; width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: bold; cursor: pointer; margin-bottom: 8px; font-size: 14px; text-decoration: none; text-align: center; }
+        .confirm-btn-google { background: #fff; color: #1f2937; border: 1px solid #e2e7f0; }
+        .confirm-btn-ics { background: linear-gradient(135deg, #4ade80, #38bdf8); color: #fff; }
+        .confirm-btn-close { background: transparent; color: #64748b; border: none; margin-top: 5px; font-size: 13px; padding: 8px; }
         @media (max-width: 500px) {
-            body { padding: 0; }
-            .app { height: 100dvh; border-radius: 0; max-width: 100%; box-shadow: none; }
-            .header { padding: 15px; gap: 8px; flex-wrap: wrap; }
-            .header h1 { font-size: 16px; }
-            .header p { font-size: 11px; }
-            .message { max-width: 85%; font-size: 14px; padding: 10px 14px; }
-            .input-area { padding: 10px; gap: 6px; }
-            #message { padding: 10px 14px; font-size: 14px; }
-            .send { width: 42px; height: 42px; font-size: 16px; }
-            .voice-btn { width: 38px; height: 38px; font-size: 18px; }
-            .header-btn { padding: 6px 10px; font-size: 11px; }
+            body { padding: 0; } .app { height: 100dvh; border-radius: 0; max-width: 100%; box-shadow: none; }
+            .header { padding: 15px; gap: 8px; flex-wrap: wrap; } .header h1 { font-size: 16px; }
+            .message { max-width: 85%; font-size: 14px; }
+            .input-area { padding: 10px; gap: 6px; } #message { padding: 10px 14px; font-size: 14px; }
+            .send { width: 42px; height: 42px; } .voice-btn { width: 38px; height: 38px; font-size: 18px; }
             #whatsappBtn, #callBtn { padding: 8px 12px; font-size: 12px; }
         }
     </style>
@@ -91,10 +77,7 @@
             <button id="muteBtn" onclick="toggleVoice()" class="voice-btn" title="Activer la voix">🔇</button>
         </div>
         <div id="chat" class="chat">
-            <div class="welcome-msg" id="welcomeMsg">
-                <div class="emoji">💬</div>
-                <p>Chargement...</p>
-            </div>
+            <div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>Chargement...</p></div>
         </div>
         <div class="input-area">
             <div id="whatsappSuggest" class="whatsapp-suggest" style="display:none;">
@@ -125,7 +108,25 @@
         </div>
     </div>
 
-    <!-- MODAL IDENTITE (DÉPLACÉ AVANT LE SCRIPT) -->
+    <!-- NOUVEAU : MODAL CONFIRMATION RDV -->
+    <div id="rdvConfirmModal" class="confirm-modal">
+        <div class="confirm-box">
+            <div class="confirm-check">✓</div>
+            <h2>Rendez-vous confirmé !</h2>
+            <p class="sub">Votre demande a bien été enregistrée</p>
+            <div class="confirm-details">
+                <div><span>Nom</span><span id="confirmNom">-</span></div>
+                <div><span>Date</span><span id="confirmDate">-</span></div>
+                <div><span>Heure</span><span id="confirmHeure">-</span></div>
+                <div><span>Avec</span><span id="confirmAvec">-</span></div>
+            </div>
+            <a id="googleCalLink" href="#" target="_blank" class="confirm-btn confirm-btn-google">📅 Ajouter à Google Calendar</a>
+            <button onclick="telechargerICS()" class="confirm-btn confirm-btn-ics">🍎 Ajouter à Apple / Outlook (.ics)</button>
+            <button onclick="fermerConfirmation()" class="confirm-btn confirm-btn-close">Fermer</button>
+        </div>
+    </div>
+
+    <!-- MODAL IDENTITE -->
     <div id="identityModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:20px;">
         <div style="background:#fff; padding:30px; border-radius:20px; width:100%; max-width:350px; text-align:center;">
             <div style="font-size:40px; margin-bottom:15px;">👋</div>
@@ -144,25 +145,23 @@
         var input = document.getElementById("message");
         var sendBtn = document.getElementById("sendBtn");
         var sessionId = localStorage.getItem("hatimedia_client_session_" + slug);
-        if (!sessionId) {
-            sessionId = "sess_" + Math.random().toString(36).substring(2) + Date.now();
-            localStorage.setItem("hatimedia_client_session_" + slug, sessionId);
-        }
+        if (!sessionId) { sessionId = "sess_" + Math.random().toString(36).substring(2) + Date.now(); localStorage.setItem("hatimedia_client_session_" + slug, sessionId); }
         var conversationId = null;
         var convSauvee = localStorage.getItem("hatimedia_conv_" + slug);
         if (convSauvee) conversationId = parseInt(convSauvee);
         var enCours = false;
         var clientConfig = null;
-
         var voixDispo = ("speechSynthesis" in window);
         var voixActive = localStorage.getItem("hatimedia_voice_" + slug) !== "off";
         var audioCtx = null;
+        var userName = localStorage.getItem("hatimedia_name_" + slug) || "";
+        var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
+        var dernierRdv = null;
 
         function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
         function updateMuteBtn() { var btn = document.getElementById("muteBtn"); if (!btn) return; btn.textContent = voixActive ? "🔊" : "🔇"; btn.classList.toggle("active", voixActive); }
         function toggleVoice() { voixActive = !voixActive; localStorage.setItem("hatimedia_voice_" + slug, voixActive ? "on" : "off"); if (!voixActive && voixDispo) window.speechSynthesis.cancel(); updateMuteBtn(); }
         function bip() { if (!voixActive) return; initAudio(); if (!audioCtx) return; try { var osc = audioCtx.createOscillator(); var gain = audioCtx.createGain(); osc.connect(gain); gain.connect(audioCtx.destination); osc.frequency.value = 880; osc.type = "sine"; gain.gain.setValueAtTime(0.08, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18); osc.start(); osc.stop(audioCtx.currentTime + 0.18); } catch (e) {} }
-
         async function parler(texte) {
             if (!voixActive || !texte) return;
             try {
@@ -184,73 +183,46 @@
                 document.documentElement.style.setProperty("--secondary", clientConfig.secondary_color || "#38bdf8");
                 document.getElementById("clientName").textContent = clientConfig.name;
                 document.title = clientConfig.name + " — Chat";
-                
                 if (clientConfig.whatsapp_number) {
                     var cleanNumber = clientConfig.whatsapp_number.replace(/\D/g, '');
                     var message = encodeURIComponent("Bonjour " + clientConfig.name + ", je viens du chat et je souhaite continuer sur WhatsApp.");
                     var waLink = "https://wa.me/" + cleanNumber + "?text=" + message;
-                    
-                    var waBtn = document.getElementById("whatsappBtn");
-                    if (waBtn) { waBtn.href = waLink; waBtn.style.display = "inline-flex"; }
-                    
-                    var suggestDiv = document.getElementById("whatsappSuggest");
-                    var suggestBtn = document.getElementById("whatsappSuggestBtn");
-                    if (suggestDiv && suggestBtn) {
-                        suggestBtn.href = waLink;
-                        suggestDiv.style.display = "flex";
-                    }
-
-                    var callBtn = document.getElementById("callBtn");
-                    if (callBtn) {
-                        callBtn.href = "tel:" + clientConfig.whatsapp_number;
-                        callBtn.style.display = "inline-flex";
-                    }
+                    var waBtn = document.getElementById("whatsappBtn"); if (waBtn) { waBtn.href = waLink; waBtn.style.display = "inline-flex"; }
+                    var suggestDiv = document.getElementById("whatsappSuggest"); var suggestBtn = document.getElementById("whatsappSuggestBtn");
+                    if (suggestDiv && suggestBtn) { suggestBtn.href = waLink; suggestDiv.style.display = "flex"; }
+                    var callBtn = document.getElementById("callBtn"); if (callBtn) { callBtn.href = "tel:" + clientConfig.whatsapp_number; callBtn.style.display = "inline-flex"; }
                 }
-
                 if (clientConfig.logo_url) { document.getElementById("clientLogo").innerHTML = '<img src="' + clientConfig.logo_url + '" alt="logo" style="width:100%;height:100%;object-fit:cover;">'; }
                 if (clientConfig.welcome_message) { document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">💬</div><p>' + clientConfig.welcome_message + '</p>'; }
                 else { document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">💬</div><p>Bonjour ! Comment puis-je vous aider ?</p>'; }
-
                 if (conversationId) {
                     try {
                         var h = await fetch("/api/chat-client/historique/" + conversationId);
                         var hData = await h.json();
                         if (hData.ok && hData.messages && hData.messages.length > 0) {
-                            var welcome = document.getElementById("welcomeMsg");
-                            if (welcome) welcome.remove();
+                            var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
                             hData.messages.forEach(function (m) { ajouterMessage(m.content, m.role === "user" ? "user" : "assistant"); });
                         }
-                    } catch (e) { console.error("Historique:", e); }
+                    } catch (e) {}
                 }
-            } catch (e) { console.error("Erreur chargement client :", e); document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">⚠️</div><p>Erreur de connexion au serveur.</p>'; }
+            } catch (e) { document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">⚠️</div><p>Erreur de connexion au serveur.</p>'; }
         }
 
-        function ajouterMessage(texte, type) {
-            var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
-            var div = document.createElement("div"); div.className = "message " + type; div.textContent = texte; chat.appendChild(div); chat.scrollTop = chat.scrollHeight; return div;
-        }
-
-        function ecrireMessage(texte) {
-            var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
-            var div = document.createElement("div"); div.className = "message assistant"; chat.appendChild(div);
-            var i = 0; var interval = setInterval(function() { div.textContent += texte.charAt(i); chat.scrollTop = chat.scrollHeight; i++; if (i >= texte.length) clearInterval(interval); }, 15);
-        }
+        function ajouterMessage(texte, type) { var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove(); var div = document.createElement("div"); div.className = "message " + type; div.textContent = texte; chat.appendChild(div); chat.scrollTop = chat.scrollHeight; return div; }
+        function ecrireMessage(texte) { var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove(); var div = document.createElement("div"); div.className = "message assistant"; chat.appendChild(div); var i = 0; var interval = setInterval(function() { div.textContent += texte.charAt(i); chat.scrollTop = chat.scrollHeight; i++; if (i >= texte.length) clearInterval(interval); }, 15); }
 
         async function envoyerFichier() {
             var file = document.getElementById("fileInput").files[0]; if (!file) return;
-            var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking); chat.scrollTop = chat.scrollHeight;
+            var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking);
             var formData = new FormData(); formData.append("fichier", file);
             try {
                 var r = await fetch("/api/upload", { method: "POST", body: formData });
                 var data = await r.json(); thinking.remove();
                 if (data.ok) { ajouterMessage("📎 Fichier envoyé : " + data.nom, "user"); input.value = "[L'utilisateur a envoyé un fichier : " + data.nom + "]"; envoyerMessage(); }
                 else { ajouterMessage("Erreur lors de l'envoi du fichier.", "assistant"); }
-            } catch(e) { console.error(e); thinking.remove(); }
+            } catch(e) { thinking.remove(); }
             document.getElementById("fileInput").value = "";
         }
-
-        var userName = localStorage.getItem("hatimedia_name_" + slug) || "";
-        var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
 
         async function envoyerMessage() {
             var texte = input.value.trim(); if (!texte || enCours || !clientConfig) return;
@@ -258,37 +230,79 @@
             enCours = true; sendBtn.disabled = true; ajouterMessage(texte, "user"); input.value = "";
             var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking); chat.scrollTop = chat.scrollHeight;
             try {
-                var r = await fetch("/api/chat-client", {
-                    method: "POST", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ message: texte, sessionId: sessionId, conversationId: conversationId, slug: slug, userName: userName, userEmail: userEmail })
-                });
+                var r = await fetch("/api/chat-client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: texte, sessionId: sessionId, conversationId: conversationId, slug: slug, userName: userName, userEmail: userEmail }) });
                 var data = await r.json(); thinking.remove();
-                if (data.reply) {
-                    ecrireMessage(data.reply);
-                    if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); }
-                    bip(); parler(data.reply);
-                } else { ajouterMessage("Erreur : " + (data.error || "Désolé, une erreur est survenue."), "assistant"); }
-            } catch (error) { console.error(error); thinking.remove(); ajouterMessage("Connexion perdue.", "assistant"); }
+                if (data.reply) { ecrireMessage(data.reply); if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); } bip(); parler(data.reply); }
+                else { ajouterMessage("Erreur : " + (data.error || "Désolé, une erreur est survenue."), "assistant"); }
+            } catch (error) { thinking.remove(); ajouterMessage("Connexion perdue.", "assistant"); }
             enCours = false; sendBtn.disabled = false; input.focus();
         }
 
         input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); envoyerMessage(); } });
-
         function ouvrirModalRdv() { var m = document.getElementById("rdvModal"); if (m) m.style.display = "flex"; }
         function fermerModalRdv() { var m = document.getElementById("rdvModal"); if (m) m.style.display = "none"; }
 
         async function envoyerRdv() {
-            var nom = document.getElementById("rdvNom").value.trim(); var email = document.getElementById("rdvEmail").value.trim(); var date = document.getElementById("rdvDate").value; var heure = document.getElementById("rdvHeure").value; var errorDiv = document.getElementById("rdvError");
+            var nom = document.getElementById("rdvNom").value.trim();
+            var email = document.getElementById("rdvEmail").value.trim();
+            var date = document.getElementById("rdvDate").value;
+            var heure = document.getElementById("rdvHeure").value;
+            var errorDiv = document.getElementById("rdvError");
             if (!nom || !date) { errorDiv.innerText = "Le nom et la date sont obligatoires."; return; }
             try {
                 var r = await fetch("/api/rdv-client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slug, patientName: nom, patientEmail: email, date: date, heure: heure }) });
                 var data = await r.json();
-                if (data.ok) { fermerModalRdv(); alert("✅ Votre rendez-vous est bien enregistré !"); document.getElementById("rdvNom").value = ""; document.getElementById("rdvEmail").value = ""; document.getElementById("rdvDate").value = ""; document.getElementById("rdvHeure").value = ""; }
+                if (data.ok) {
+                    fermerModalRdv();
+                    // NOUVEAU : afficher la confirmation avec options calendrier
+                    afficherConfirmationRDV(nom, date, heure || "09:00");
+                    document.getElementById("rdvNom").value = ""; document.getElementById("rdvEmail").value = ""; document.getElementById("rdvDate").value = ""; document.getElementById("rdvHeure").value = "";
+                }
                 else { errorDiv.innerText = data.error; }
             } catch (e) { errorDiv.innerText = "Erreur de connexion au serveur."; }
         }
 
-        // IDENTITE (avec protection null)
+        // ===== NOUVEAU : CONFIRMATION RDV + CALENDRIER =====
+        function afficherConfirmationRDV(nom, date, heure) {
+            dernierRdv = { nom: nom, date: date, heure: heure, avec: clientConfig ? clientConfig.name : "HATIMEDIA" };
+            document.getElementById("confirmNom").innerText = nom;
+            var d = new Date(date + "T" + heure + ":00");
+            document.getElementById("confirmDate").innerText = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+            document.getElementById("confirmHeure").innerText = heure;
+            document.getElementById("confirmAvec").innerText = dernierRdv.avec;
+
+            // Google Calendar link
+            var start = date.replace(/-/g, "") + "T" + heure.replace(":", "") + "00";
+            var endDate = new Date(d.getTime() + 60 * 60 * 1000);
+            var end = endDate.getFullYear() + String(endDate.getMonth() + 1).padStart(2, "0") + String(endDate.getDate()).padStart(2, "0") + "T" + String(endDate.getHours()).padStart(2, "0") + String(endDate.getMinutes()).padStart(2, "0") + "00";
+            var title = encodeURIComponent("RDV " + nom + " — " + dernierRdv.avec);
+            var details = encodeURIComponent("Rendez-vous confirmé via le chat " + dernierRdv.avec);
+            var gLink = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + title + "&dates=" + start + "/" + end + "&details=" + details;
+            document.getElementById("googleCalLink").href = gLink;
+
+            document.getElementById("rdvConfirmModal").classList.add("open");
+        }
+
+        function fermerConfirmation() {
+            document.getElementById("rdvConfirmModal").classList.remove("open");
+        }
+
+        function telechargerICS() {
+            if (!dernierRdv) return;
+            var d = new Date(dernierRdv.date + "T" + dernierRdv.heure + ":00");
+            var endDate = new Date(d.getTime() + 60 * 60 * 1000);
+            function fmt(dt) { return dt.getFullYear() + String(dt.getMonth() + 1).padStart(2, "0") + String(dt.getDate()).padStart(2, "0") + "T" + String(dt.getHours()).padStart(2, "0") + String(dt.getMinutes()).padStart(2, "0") + "00"; }
+            var ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//HATIMEDIA//RDV//FR\r\nBEGIN:VEVENT\r\nUID:" + Date.now() + "@hatimedia\r\nDTSTAMP:" + fmt(new Date()) + "\r\nDTSTART:" + fmt(d) + "\r\nDTEND:" + fmt(endDate) + "\r\nSUMMARY:RDV " + dernierRdv.nom + " — " + dernierRdv.avec + "\r\nDESCRIPTION:Rendez-vous confirmé via le chat HATIMEDIA\r\nEND:VEVENT\r\nEND:VCALENDAR";
+            var blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "rdv_" + dernierRdv.nom.replace(/\s+/g, "_") + "_" + dernierRdv.date + ".ics";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // IDENTITE
         (function initIdentity() {
             var identityModal = document.getElementById("identityModal");
             if (!userName && identityModal) { identityModal.style.display = "flex"; }
