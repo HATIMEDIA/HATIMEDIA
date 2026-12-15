@@ -1049,6 +1049,25 @@ app.post("/webhook/twilio-sms", async (req, res) => {
     res.status(200).send('<Response></Response>');
 });
 
+app.put("/api/super-admin/clients/:id", verifierToken, async (req, res) => {
+    try {
+        const { name, email, whatsapp_number } = req.body;
+        const result = await pool.query(
+            `UPDATE clients 
+             SET name = COALESCE($1, name), 
+                 email = COALESCE($2, email), 
+                 whatsapp_number = COALESCE($3, whatsapp_number)
+             WHERE id = $4 RETURNING *`,
+            [name, email, whatsapp_number, req.params.id]
+        );
+        if (result.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        res.json({ ok: true, client: result.rows[0] });
+    } catch (e) { 
+        res.status(500).json({ ok: false, error: e.message }); 
+    }
+});
+
+
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
