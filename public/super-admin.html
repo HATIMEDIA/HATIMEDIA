@@ -53,23 +53,20 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 .btn-premium { background: linear-gradient(90deg, #facc15, #fb923c); color: #0a0e1a; padding: 12px 20px; border: 0; border-radius: 10px; font-weight: bold; cursor: pointer; margin-bottom: 20px; font-size: 14px; }
 .btn-premium:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(250,204,21,.4); }
 .badge-premium { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 10px 16px; border-radius: 10px; font-weight: bold; display: inline-block; margin-bottom: 20px; }
-        /* ========================================== */
-        /* RESPONSIVE (MEDIA QUERIES)                 */
-        /* ========================================== */
-        @media (max-width: 768px) {
-            .container { padding: 15px; }
-            .header { flex-direction: column; gap: 15px; text-align: center; }
-            .header h1 { font-size: 22px; }
-            .header .actions { flex-wrap: wrap; justify-content: center; }
-            .btn { padding: 8px 12px; font-size: 13px; }
-            .stats { grid-template-columns: 1fr; } /* Les stats s'empilent */
-            .clients-grid { grid-template-columns: 1fr; } /* Les cartes clients s'empilent */
-            .client-card { padding: 20px; }
-            .client-card h3 { font-size: 16px; }
-            .modal-content { padding: 20px; width: 95%; }
-            .login-box { padding: 30px 20px; }
-            .login-box h2 { font-size: 20px; }
-        }
+@media (max-width: 768px) {
+    .container { padding: 15px; }
+    .header { flex-direction: column; gap: 15px; text-align: center; }
+    .header h1 { font-size: 22px; }
+    .header .actions { flex-wrap: wrap; justify-content: center; }
+    .btn { padding: 8px 12px; font-size: 13px; }
+    .stats { grid-template-columns: 1fr; }
+    .clients-grid { grid-template-columns: 1fr; }
+    .client-card { padding: 20px; }
+    .client-card h3 { font-size: 16px; }
+    .modal-content { padding: 20px; width: 95%; }
+    .login-box { padding: 30px 20px; }
+    .login-box h2 { font-size: 20px; }
+}
 </style>
 </head>
 <body>
@@ -99,7 +96,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 <div class="clients-grid" id="clientsGrid"></div>
 </div>
 
-<!-- Section Médicale Globale -->
 <h2 style="color: #4ade80; margin-top: 50px; margin-bottom: 20px; border-bottom: 1px solid #1f2937; padding-bottom: 10px;">📊 Activité Médicale Globale</h2>
 <div class="stat-card" style="grid-column: 1 / -1; padding: 20px; text-align: left; background: #111827; border-radius: 12px; border: 1px solid #1f2937; margin-bottom: 20px;">
     <h3 style="color: #38bdf8; margin-bottom: 15px;">📈 Activité des 7 derniers jours</h3>
@@ -135,7 +131,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
     </div>
 </div>
   
-<!-- MODAL CREATION CLIENT -->
 <div class="modal" id="modalNouveauClient">
     <div class="modal-content">
         <button class="close" onclick="fermerModalNouveau()">✕</button>
@@ -161,7 +156,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
     </div>
 </div>
 
-<!-- MODAL DETAIL CLIENT -->
 <div class="modal" id="modal">
 <div class="modal-content">
 <button class="close" onclick="fermerModal()">✕</button>
@@ -174,7 +168,6 @@ var token = localStorage.getItem("hatimedia_token");
 
 async function connexion() {
     var email = document.getElementById("loginEmail").value.trim();
-    var whatsapp = document.getElementById("newWhatsapp").value.trim();
     var password = document.getElementById("loginPassword").value;
     var erreur = document.getElementById("loginError");
     erreur.textContent = "";
@@ -266,13 +259,24 @@ async function ouvrirClient(clientId) {
             '<p style="color:#94a3b8; margin-bottom:20px;">Slug : <code>/c/' + c.slug + '</code> | Plan : <strong>' + c.plan + '</strong> | Statut : <strong>' + c.status + '</strong></p>' +
             '<p style="margin-bottom:15px;">🔗 <a href="/c/' + c.slug + '" target="_blank" style="color:#38bdf8;">Ouvrir la page chat →</a></p>';
 
+        // ✏️ CHAMPS ÉDITABLES
+        html += '<div style="margin-bottom:20px; padding:20px; background:#0a0e1a; border-radius:12px; border:1px solid #1f2937;">' +
+            '<h3 style="color:#38bdf8; margin-bottom:15px; font-size:15px;">✏️ Modifier les informations</h3>' +
+            '<label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:12px;">Nom de l\'entreprise</label>' +
+            '<input type="text" id="editName" value="' + (c.name || '').replace(/"/g, '&quot;') + '" style="width:100%; padding:10px; margin-bottom:10px; background:#111827; border:1px solid #334155; border-radius:8px; color:white;">' +
+            '<label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:12px;">Email de contact</label>' +
+            '<input type="email" id="editEmail" value="' + (c.email || '').replace(/"/g, '&quot;') + '" style="width:100%; padding:10px; margin-bottom:10px; background:#111827; border:1px solid #334155; border-radius:8px; color:white;">' +
+            '<label style="display:block; margin-bottom:5px; color:#94a3b8; font-size:12px;">Numéro WhatsApp (format +33...)</label>' +
+            '<input type="text" id="editWhatsapp" value="' + (c.whatsapp_number || '').replace(/"/g, '&quot;') + '" placeholder="+33612345678" style="width:100%; padding:10px; margin-bottom:15px; background:#111827; border:1px solid #334155; border-radius:8px; color:white;">' +
+            '<button onclick="sauvegarderInfos(' + c.id + ')" style="padding:10px 20px; background:#4ade80; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer</button>' +
+            '</div>';
+
         if (c.plan === "premium") {
             html += '<div class="badge-premium">💎 PREMIUM actif</div>';
         } else {
             html += '<button class="btn-premium" onclick="passerPremium(\'' + c.slug + '\')">💎 Passer au Premium (19€/mois)</button>';
         }
 
-        // 🧠 LE CERVEAU DE L'IA
         var promptActuel = c.system_prompt || `Tu es l'assistant virtuel officiel de "${c.name}". Tu réponds de manière professionnelle...`;
         html += '<div style="margin-top:20px; padding-top:20px; border-top:1px solid #1f2937;">';
         html += '<label style="display:block; margin-bottom:10px; color:#e0e6ed; font-weight:bold;">🧠 Cerveau de l\'IA (Invite Système)</label>';
@@ -280,7 +284,6 @@ async function ouvrirClient(clientId) {
         html += '<button onclick="sauvegarderPrompt(' + c.id + ')" style="margin-top:10px; padding:10px 15px; background:#38bdf8; color:#0a0e1a; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">💾 Enregistrer le cerveau</button>';
         html += '</div>';
 
-        // 📅 LES RDV
         try {
             var rdvReq = await fetch("/api/super-admin/clients/" + clientId + "/rdvs", {
                 headers: { "Authorization": "Bearer " + token }
@@ -317,6 +320,38 @@ async function ouvrirClient(clientId) {
     }
 }
 
+async function sauvegarderInfos(clientId) {
+    var name = document.getElementById("editName").value.trim();
+    var email = document.getElementById("editEmail").value.trim();
+    var whatsapp = document.getElementById("editWhatsapp").value.trim();
+
+    try {
+        var r = await fetch("/api/super-admin/clients/" + clientId, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                name: name,
+                email: email,
+                whatsapp_number: whatsapp
+            })
+        });
+        var data = await r.json();
+        if (data.ok) {
+            alert("✅ Informations mises à jour !");
+            fermerModal();
+            chargerClients();
+        } else {
+            alert("Erreur : " + data.error);
+        }
+    } catch (e) {
+        console.error(e);
+        alert("Erreur de connexion.");
+    }
+}
+
 async function passerPremium(slug) {
     try {
         var r = await fetch("/api/stripe/client-checkout", {
@@ -339,7 +374,6 @@ function fermerModal() {
     document.getElementById("modal").classList.remove("open");
 }
 
-// --- CREATION CLIENT & UPLOAD LOGO ---
 function ouvrirModalNouveauClient() {
     document.getElementById("modalNouveauClient").classList.add("open");
 }
@@ -368,11 +402,12 @@ async function uploaderLogo() {
         return null; 
     }
 }
+
 async function creerClient() {
     var slug = document.getElementById("newSlug").value.trim();
     var name = document.getElementById("newName").value.trim();
     var email = document.getElementById("newEmail").value.trim();
-    var whatsapp = document.getElementById("newWhatsapp").value.trim(); // ⬅️ NOUVEAU
+    var whatsapp = document.getElementById("newWhatsapp").value.trim();
     var welcome = document.getElementById("newWelcome").value.trim();
     var primary = document.getElementById("newPrimary").value;
     var secondary = document.getElementById("newSecondary").value;
@@ -394,7 +429,7 @@ async function creerClient() {
                 secondary_color: secondary, 
                 welcome_message: welcome,
                 logo_url: logoUrl,
-                whatsapp_number: whatsapp // ⬅️ NOUVEAU
+                whatsapp_number: whatsapp
             })
         });
         var data = await r.json();
@@ -407,6 +442,7 @@ async function creerClient() {
         }
     } catch (e) { console.error(e); }
 }
+
 document.getElementById("newLogo")?.addEventListener("change", function(e) {
     var file = e.target.files[0];
     if (file) {
