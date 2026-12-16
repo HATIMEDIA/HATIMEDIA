@@ -85,7 +85,7 @@
         </div>
         <div class="input-area">
             <div id="newConvBar" style="display:none; text-align:center;">
-                <button onclick="nouvelleConversation()" style="background:none; border:1px solid #e2e7f0; color:#64748b; padding:6px 14px; border-radius:14px; font-size:12px; cursor:pointer;">🔄 Nouvelle conversation</button>
+                <button type="button" onclick="localStorage.removeItem('hatimedia_conv_' + window.location.pathname.split('/').pop()); location.reload();" style="background:none; border:1px solid #e2e7f0; color:#64748b; padding:6px 14px; border-radius:14px; font-size:12px; cursor:pointer;">🔄 Nouvelle conversation</button>
             </div>
             <div id="whatsappSuggest" class="whatsapp-suggest" style="display:none;">
                 <span>💬 Envie de discuter avec un humain ?</span>
@@ -163,23 +163,6 @@
         var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
         var dernierRdv = null;
 
-        // ===== NOUVELLE CONVERSATION (SANS CONFIRM) =====
-        function nouvelleConversation() {
-            try {
-                conversationId = null;
-                localStorage.removeItem("hatimedia_conv_" + slug);
-                var msgWelcome = (clientConfig && clientConfig.welcome_message) ? clientConfig.welcome_message : "Bonjour ! Comment puis-je vous aider ?";
-                chat.innerHTML = '<div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>' + msgWelcome + '</p></div>';
-                document.getElementById("newConvBar").style.display = "none";
-                document.getElementById("quickReplies").style.display = "flex";
-                renderQuickReplies();
-                input.focus();
-            } catch (e) {
-                console.error(e);
-                alert("Erreur : " + e.message);
-            }
-        }
-
         // ===== QUICK REPLIES =====
         var QUICK_REPLIES = [
             "📅 Prendre un rendez-vous",
@@ -187,7 +170,6 @@
             "📍 Où êtes-vous situés ?",
             "💰 Quels sont vos tarifs ?"
         ];
-
         function renderQuickReplies() {
             var container = document.getElementById("quickReplies");
             if (!container) return;
@@ -195,7 +177,6 @@
                 return '<button class="quick-reply" onclick="envoyerQuick(\'' + q.replace(/'/g, "\\'") + '\')">' + q + '</button>';
             }).join("");
         }
-
         function envoyerQuick(texte) { input.value = texte; envoyerMessage(); }
         function hideQuickReplies() { var container = document.getElementById("quickReplies"); if (container) container.style.display = "none"; }
         renderQuickReplies();
