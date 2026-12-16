@@ -33,10 +33,9 @@
         .input-area { padding: 14px 16px; background: #fff; border-top: 1px solid #e7ebf2; display: flex; flex-direction: column; gap: 10px; }
         .whatsapp-suggest { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 15px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; font-size: 13px; color: #166534; }
         .whatsapp-suggest a { background: #25D366; color: white; padding: 6px 14px; border-radius: 20px; text-decoration: none; font-weight: bold; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
-        /* NOUVEAU : QUICK REPLIES */
         .quick-replies { display: flex; flex-wrap: wrap; gap: 8px; }
-        .quick-reply { background: #f1f5f9; border: 1px solid #e2e7f0; color: #1f2937; padding: 8px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; transition: all 0.15s; font-weight: 500; }
-        .quick-reply:hover { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; border-color: transparent; transform: translateY(-1px); }
+        .quick-reply { background: #f1f5f9; border: 1px solid #e2e7f0; color: #1f2937; padding: 8px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; font-weight: 500; }
+        .quick-reply:hover { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; border-color: transparent; }
         .input-row { display: flex; gap: 10px; }
         #message { flex: 1; min-width: 0; border: 2px solid #e2e7f0; border-radius: 22px; background: #f8f9fc; padding: 12px 18px; font-size: 15px; outline: none; color: #1f2937; }
         #message:focus { border-color: var(--primary); background: #fff; }
@@ -85,11 +84,14 @@
             <div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>Chargement...</p></div>
         </div>
         <div class="input-area">
+            <!-- NOUVEAU : bouton Nouvelle conversation (visible si une conversation existe) -->
+            <div id="newConvBar" style="display:none; text-align:center;">
+                <button onclick="nouvelleConversation()" style="background:none; border:1px solid #e2e7f0; color:#64748b; padding:6px 14px; border-radius:14px; font-size:12px; cursor:pointer;">🔄 Nouvelle conversation</button>
+            </div>
             <div id="whatsappSuggest" class="whatsapp-suggest" style="display:none;">
                 <span>💬 Envie de discuter avec un humain ?</span>
                 <a id="whatsappSuggestBtn" href="#" target="_blank">🟢 Continuer sur WhatsApp</a>
             </div>
-            <!-- NOUVEAU : QUICK REPLIES -->
             <div id="quickReplies" class="quick-replies"></div>
             <div class="input-row">
                 <input type="file" id="fileInput" style="display:none" onchange="envoyerFichier()">
@@ -162,6 +164,19 @@
         var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
         var dernierRdv = null;
 
+        // ===== NOUVELLE CONVERSATION =====
+        function nouvelleConversation() {
+            if (!confirm("Démarrer une nouvelle conversation ?\n\nL'historique affiché sera effacé (l'ancienne conversation reste sauvegardée côté serveur).")) return;
+            conversationId = null;
+            localStorage.removeItem("hatimedia_conv_" + slug);
+            var msgWelcome = (clientConfig && clientConfig.welcome_message) ? clientConfig.welcome_message : "Bonjour ! Comment puis-je vous aider ?";
+            chat.innerHTML = '<div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>' + msgWelcome + '</p></div>';
+            document.getElementById("newConvBar").style.display = "none";
+            document.getElementById("quickReplies").style.display = "flex";
+            renderQuickReplies();
+            input.focus();
+        }
+
         // ===== QUICK REPLIES =====
         var QUICK_REPLIES = [
             "📅 Prendre un rendez-vous",
@@ -178,16 +193,8 @@
             }).join("");
         }
 
-        function envoyerQuick(texte) {
-            input.value = texte;
-            envoyerMessage();
-        }
-
-        function hideQuickReplies() {
-            var container = document.getElementById("quickReplies");
-            if (container) container.style.display = "none";
-        }
-
+        function envoyerQuick(texte) { input.value = texte; envoyerMessage(); }
+        function hideQuickReplies() { var container = document.getElementById("quickReplies"); if (container) container.style.display = "none"; }
         renderQuickReplies();
 
         function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
@@ -235,6 +242,7 @@
                             var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
                             hData.messages.forEach(function (m) { ajouterMessage(m.content, m.role === "user" ? "user" : "assistant"); });
                             hideQuickReplies();
+                            document.getElementById("newConvBar").style.display = "block";
                         }
                     } catch (e) {}
                 }
@@ -267,7 +275,11 @@
             try {
                 var r = await fetch("/api/chat-client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: texte, sessionId: sessionId, conversationId: conversationId, slug: slug, userName: userName, userEmail: userEmail }) });
                 var data = await r.json(); thinking.remove();
-                if (data.reply) { ecrireMessage(data.reply); if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); } bip(); parler(data.reply); }
+                if (data.reply) {
+                    ecrireMessage(data.reply);
+                    if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); document.getElementById("newConvBar").style.display = "block"; }
+                    bip(); parler(data.reply);
+                }
                 else { ajouterMessage("Erreur : " + (data.error || "Désolé, une erreur est survenue."), "assistant"); }
             } catch (error) { thinking.remove(); ajouterMessage("Connexion perdue.", "assistant"); }
             enCours = false; sendBtn.disabled = false; input.focus();
