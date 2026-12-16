@@ -84,7 +84,6 @@
             <div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>Chargement...</p></div>
         </div>
         <div class="input-area">
-            <!-- NOUVEAU : bouton Nouvelle conversation (visible si une conversation existe) -->
             <div id="newConvBar" style="display:none; text-align:center;">
                 <button onclick="nouvelleConversation()" style="background:none; border:1px solid #e2e7f0; color:#64748b; padding:6px 14px; border-radius:14px; font-size:12px; cursor:pointer;">🔄 Nouvelle conversation</button>
             </div>
@@ -164,17 +163,21 @@
         var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
         var dernierRdv = null;
 
-        // ===== NOUVELLE CONVERSATION =====
+        // ===== NOUVELLE CONVERSATION (SANS CONFIRM) =====
         function nouvelleConversation() {
-            if (!confirm("Démarrer une nouvelle conversation ?\n\nL'historique affiché sera effacé (l'ancienne conversation reste sauvegardée côté serveur).")) return;
-            conversationId = null;
-            localStorage.removeItem("hatimedia_conv_" + slug);
-            var msgWelcome = (clientConfig && clientConfig.welcome_message) ? clientConfig.welcome_message : "Bonjour ! Comment puis-je vous aider ?";
-            chat.innerHTML = '<div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>' + msgWelcome + '</p></div>';
-            document.getElementById("newConvBar").style.display = "none";
-            document.getElementById("quickReplies").style.display = "flex";
-            renderQuickReplies();
-            input.focus();
+            try {
+                conversationId = null;
+                localStorage.removeItem("hatimedia_conv_" + slug);
+                var msgWelcome = (clientConfig && clientConfig.welcome_message) ? clientConfig.welcome_message : "Bonjour ! Comment puis-je vous aider ?";
+                chat.innerHTML = '<div class="welcome-msg" id="welcomeMsg"><div class="emoji">💬</div><p>' + msgWelcome + '</p></div>';
+                document.getElementById("newConvBar").style.display = "none";
+                document.getElementById("quickReplies").style.display = "flex";
+                renderQuickReplies();
+                input.focus();
+            } catch (e) {
+                console.error(e);
+                alert("Erreur : " + e.message);
+            }
         }
 
         // ===== QUICK REPLIES =====
