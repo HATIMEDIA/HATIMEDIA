@@ -378,9 +378,9 @@ app.get("/api/super-admin/clients", verifierToken, async (req, res) => {
         const result = await pool.query(`
             SELECT 
                 c.id, c.slug, c.name, c.email, c.plan, c.status, c.created_at,
-                c.primary_color, c.secondary_color,
+                c.primary_color, c.secondary_color, c.whatsapp_number,
                 (SELECT COUNT(*) FROM conversations WHERE client_id = c.id) AS nb_conversations,
-                (SELECT COUNT(*) FROM messages WHERE client_id = c.id) AS nb_messages,
+                (SELECT COUNT(*) FROM messages m JOIN conversations conv ON m.conversation_id = conv.id WHERE conv.client_id = c.id) AS nb_messages,
                 (SELECT COUNT(*) FROM users WHERE client_id = c.id) AS nb_users
             FROM clients c
             ORDER BY c.created_at DESC
