@@ -25,7 +25,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; b
 .stat-card .num { font-size: 32px; font-weight: bold; color: #4ade80; }
 .stat-card .lbl { color: #94a3b8; font-size: 13px; margin-top: 5px; }
 .clients-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-.client-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 25px; cursor: pointer; }
+.client-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 25px; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
 .client-card:hover { transform: translateY(-5px); border-color: #4ade80; }
 .client-card .header-card { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
 .client-card .avatar { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; color: #fff; }
@@ -166,6 +166,7 @@ async function chargerClients() {
         var r = await fetch("/api/super-admin/clients", { headers: { "Authorization": "Bearer " + token } });
         var data = await r.json();
         if (!data.ok) throw new Error(data.error);
+        window._allClients = data.clients;
         var clients = data.clients;
         var totalConvs = clients.reduce(function(s, c) { return s + parseInt(c.nb_conversations || 0); }, 0);
         var totalMsgs = clients.reduce(function(s, c) { return s + parseInt(c.nb_messages || 0); }, 0);
@@ -175,22 +176,30 @@ async function chargerClients() {
             '<div class="stat-card"><div class="num">' + totalConvs + '</div><div class="lbl">💬 Conversations</div></div>' +
             '<div class="stat-card"><div class="num">' + totalMsgs + '</div><div class="lbl">📨 Messages</div></div>' +
             '<div class="stat-card"><div class="num">' + totalUsers + '</div><div class="lbl">👤 Utilisateurs</div></div>';
-        var grid = document.getElementById("clientsGrid");
-        grid.innerHTML = "";
-        clients.forEach(function(c) {
-            var planClass = c.plan === "premium" ? "plan-premium" : "plan-free";
-            var initiale = (c.name || "?").charAt(0).toUpperCase();
-            var card = document.createElement("div");
-            card.className = "client-card";
-            card.onclick = function() { ouvrirClient(c.id); };
-            card.innerHTML =
-                '<div class="header-card"><div class="avatar" style="background: linear-gradient(135deg, ' + (c.primary_color || '#4ade80') + ', ' + (c.secondary_color || '#38bdf8') + ');">' + initiale + '</div>' +
-                '<div><h3>' + c.name + '</h3><div class="slug">/c/' + c.slug + '</div></div></div>' +
-                '<span class="plan-badge ' + planClass + '">' + c.plan.toUpperCase() + '</span>' +
-                '<div class="stats-row"><div><div class="n">' + c.nb_conversations + '</div><div class="l">Conv.</div></div><div><div class="n">' + c.nb_messages + '</div><div class="l">Messages</div></div><div><div class="n">' + c.nb_users + '</div><div class="l">Users</div></div></div>';
-            grid.appendChild(card);
-        });
+        filtrerClients();
     } catch (e) { console.error(e); alert("Erreur : " + e.message); }
+}
+
+function filtrerClients() {
+    var q = (document.getElementById("clientSearch").value || "").toLowerCase().trim();
+    var clients = window._allClients || [];
+    var filtered = q ? clients.filter(c => (c.name || "").toLowerCase().includes(q) || (c.slug || "").toLowerCase().includes(q)) : clients;
+    var grid = document.getElementById("clientsGrid");
+    grid.innerHTML = "";
+    if (filtered.length === 0) { grid.innerHTML = '<p style="color:#64748b; grid-column:1/-1;">Aucun client trouvé.</p>'; return; }
+    filtered.forEach(function(c) {
+        var planClass = c.plan === "premium" ? "plan-premium" : "plan-free";
+        var initiale = (c.name || "?").charAt(0).toUpperCase();
+        var card = document.createElement("div");
+        card.className = "client-card";
+        card.onclick = function() { ouvrirClient(c.id); };
+        card.innerHTML =
+            '<div class="header-card"><div class="avatar" style="background: linear-gradient(135deg, ' + (c.primary_color || '#4ade80') + ', ' + (c.secondary_color || '#38bdf8') + ');">' + initiale + '</div>' +
+            '<div><h3>' + c.name + '</h3><div class="slug">/c/' + c.slug + '</div></div></div>' +
+            '<span class="plan-badge ' + planClass + '">' + c.plan.toUpperCase() + '</span>' +
+            '<div class="stats-row"><div><div class="n">' + c.nb_conversations + '</div><div class="l">Conv.</div></div><div><div class="n">' + c.nb_messages + '</div><div class="l">Messages</div></div><div><div class="n">' + c.nb_users + '</div><div class="l">Users</div></div></div>';
+        grid.appendChild(card);
+    });
 }
 
 async function ouvrirClient(clientId) {
