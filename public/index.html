@@ -8,7 +8,6 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a0e1a; color: #e0e6ed; line-height: 1.6; }
-        
         header { display: flex; justify-content: space-between; align-items: center; padding: 20px 50px; background: rgba(10, 14, 26, 0.9); backdrop-filter: blur(10px); position: fixed; width: 100%; top: 0; z-index: 1000; border-bottom: 1px solid #1f2937; }
         .logo { font-size: 24px; font-weight: 800; background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .nav-links { display: flex; gap: 30px; }
@@ -21,13 +20,55 @@
         .mobile-menu a { color: #e0e6ed; text-decoration: none; font-size: 18px; font-weight: 500; }
         .mobile-menu a:hover { color: #4ade80; }
 
+        /* ===== QR CODE FLOTTANT (toujours visible en haut à droite) ===== */
+        .qr-floating {
+            position: fixed;
+            top: 95px;
+            right: 20px;
+            z-index: 999;
+            background: rgba(17, 24, 39, 0.95);
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            animation: qrFloat 3s ease-in-out infinite;
+            transition: transform 0.2s;
+        }
+        .qr-floating:hover { transform: scale(1.05); }
+        .qr-floating img {
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            background: #fff;
+            padding: 5px;
+            display: block;
+        }
+        .qr-floating .qr-label {
+            font-size: 11px;
+            color: #4ade80;
+            font-weight: bold;
+            margin-top: 6px;
+            display: block;
+        }
+        @keyframes qrFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        /* Sur mobile : plus petit, collé en haut à droite */
+        @media (max-width: 768px) {
+            .qr-floating { top: 80px; right: 10px; padding: 7px; }
+            .qr-floating img { width: 70px; height: 70px; }
+            .qr-floating .qr-label { font-size: 9px; }
+        }
+
         .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 120px 20px 60px; background: radial-gradient(circle at top, rgba(74, 222, 128, 0.1) 0%, transparent 50%); }
         .hero h1 { font-size: 56px; font-weight: 800; max-width: 900px; line-height: 1.1; margin-bottom: 20px; }
         .hero h1 span { background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .hero p { font-size: 20px; color: #94a3b8; max-width: 700px; margin-bottom: 40px; }
-        .btn-hero { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 16px 40px; border-radius: 12px; font-size: 18px; font-weight: bold; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn-hero { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 16px 40px; border-radius: 12px; font-size: 18px; font-weight: bold; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; display: inline-block; }
         .btn-hero:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(74, 222, 128, 0.3); }
-
         .features { padding: 80px 20px; max-width: 1200px; margin: 0 auto; }
         .features h2 { text-align: center; font-size: 36px; margin-bottom: 60px; }
         .grid-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; }
@@ -36,7 +77,6 @@
         .feature-card .icon { font-size: 40px; margin-bottom: 20px; }
         .feature-card h3 { font-size: 20px; margin-bottom: 10px; color: #e0e6ed; }
         .feature-card p { color: #94a3b8; font-size: 15px; }
-
         .testimonials { padding: 80px 20px; text-align: center; }
         .testimonials h2 { font-size: 36px; margin-bottom: 50px; }
         .pricing { padding: 80px 20px; text-align: center; }
@@ -53,31 +93,25 @@
         .price-card li { margin-bottom: 12px; color: #e0e6ed; }
         .price-card li.disabled { color: #475569; text-decoration: line-through; }
         .price-card .btn-plan { display: block; text-align: center; padding: 15px; border-radius: 10px; text-decoration: none; font-weight: bold; transition: background 0.2s; }
-        
         .price-free h3 { color: #e0e6ed; }
         .price-free .price { color: #e0e6ed; }
         .price-free .btn-plan { border: 1px solid #4ade80; color: #4ade80; }
         .price-free .btn-plan:hover { background: rgba(74, 222, 128, 0.1); }
-        
         .price-premium { background: linear-gradient(180deg, #111827 0%, #1a2332 100%); border: 2px solid #4ade80; transform: scale(1.05); box-shadow: 0 10px 40px rgba(74, 222, 128, 0.15); position: relative; }
         .price-premium h3 { color: #4ade80; }
         .price-premium .price { color: #e0e6ed; }
         .price-premium .btn-plan { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
         .badge-recommended { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-
         .demo { padding: 80px 20px; background: #0a0e1a; text-align: center; }
         .demo h2 { font-size: 36px; margin-bottom: 20px; }
         .demo p { color: #94a3b8; margin-bottom: 40px; font-size: 18px; }
         .demo-box { max-width: 800px; margin: 0 auto; background: #111827; border-radius: 20px; padding: 40px; border: 1px solid #1f2937; text-align: left; }
         .demo-box h3 { color: #4ade80; margin-bottom: 15px; }
-        .demo-box code { background: #0a0e1a; padding: 10px 15px; border-radius: 8px; display: block; color: #38bdf8; font-family: monospace; margin-top: 10px; }
-
+        .demo-box code { background: #0a0e1a; padding: 10px 15px; border-radius: 8px; display: block; color: #38bdf8; font-family: monospace; margin-top: 10px; word-break: break-all; }
         .cta { padding: 100px 20px; text-align: center; background: linear-gradient(180deg, #0a0e1a 0%, #111827 100%); }
         .cta h2 { font-size: 48px; margin-bottom: 20px; }
         .cta p { color: #94a3b8; margin-bottom: 40px; font-size: 20px; }
-
         footer { text-align: center; padding: 40px; border-top: 1px solid #1f2937; color: #64748b; font-size: 14px; }
-
         @media (max-width: 768px) {
             header { padding: 15px 20px; }
             .nav-links { display: none; }
@@ -89,13 +123,19 @@
             .price-card { min-width: 100%; }
             .price-premium { transform: scale(1); }
             .demo-box { padding: 20px; }
-            .demo-box code { font-size: 12px; word-break: break-all; }
+            .demo-box code { font-size: 12px; }
             .cta h2 { font-size: 32px; }
             .cta p { font-size: 16px; }
         }
     </style>
 </head>
 <body>
+
+    <!-- ===== QR CODE FLOTTANT (toujours visible en haut à droite) ===== -->
+    <a href="/c/pizzeria-roma" class="qr-floating" title="Scannez pour tester la démo Pizzeria Roma">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https%3A%2F%2Fhatimedia.onrender.com%2Fc%2Fpizzeria-roma" alt="QR Code démo Pizzeria Roma">
+        <span class="qr-label">📱 Scannez-moi</span>
+    </a>
 
     <header>
         <div class="logo">HATIMEDIA</div>
@@ -106,7 +146,6 @@
             <a href="#contact">Contact</a>
         </nav>
         <a href="/c/hatimedia" class="btn-header">Essayer Maintenant</a>
-        
         <div class="burger" onclick="toggleMenu()">☰</div>
         <div class="mobile-menu" id="mobileMenu">
             <a href="#features" onclick="toggleMenu()">Fonctionnalités</a>
@@ -120,103 +159,48 @@
     <section class="hero">
         <h1>Donnez une voix à votre <span>entreprise</span> avec l'IA.</h1>
         <p>HATIMEDIA crée des assistants virtuels intelligents, personnalisés et disponibles 24h/24 pour vos clients. Prise de RDV, support, vente... automatisez tout, sans coder.</p>
-        
-        <!-- MODIFICATION ICI : LES DEUX BOUTONS -->
         <div style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center;">
             <a href="/c/pizzeria-roma" class="btn-hero">Tester la démo Pizzeria Roma 🍕</a>
             <a href="/c/pizzeria-roma?open=rdv" class="btn-hero" style="background: transparent; border: 2px solid #4ade80; color: #4ade80; box-shadow: none;">📅 Prendre un RDV</a>
         </div>
-        
     </section>
 
     <section class="features" id="features">
         <h2>Pourquoi choisir HATIMEDIA ?</h2>
         <div class="grid-features">
-            <div class="feature-card">
-                <div class="icon">🧠</div>
-                <h3>Une IA sur-mesure</h3>
-                <p>Chaque assistant a sa propre personnalité et son propre "cerveau" (son prompt système). Il parle comme vous le souhaitez.</p>
-            </div>
-            <div class="feature-card">
-                <div class="icon">📅</div>
-                <h3>Prise de RDV intégrée</h3>
-                <p>Vos clients peuvent réserver un créneau directement depuis le chat. Les rendez-vous arrivent dans votre tableau de bord.</p>
-            </div>
-            <div class="feature-card">
-                <div class="icon">📎</div>
-                <h3>Upload de fichiers</h3>
-                <p>Envoyez et recevez des documents, des images ou des ordonnances directement dans la conversation.</p>
-            </div>
-            <div class="feature-card">
-                <div class="icon">🎙️</div>
-                <h3>Voix naturelle</h3>
-                <p>L'assistant lit ses réponses à voix haute avec une voix humaine ultra-naturelle (via OpenAI).</p>
-            </div>
-            <div class="feature-card">
-                <div class="icon">🌐</div>
-                <h3>Widget intégrable</h3>
-                <p>Ajoutez le chat sur n'importe quel site web (WordPress, Shopify, etc.) en 1 ligne de code.</p>
-            </div>
-            <div class="feature-card">
-                <div class="icon">📊</div>
-                <h3>Tableau de bord complet</h3>
-                <p>Suivez les conversations, les rendez-vous, et les statistiques de chaque client depuis votre espace Super Admin.</p>
-            </div>
+            <div class="feature-card"><div class="icon">🧠</div><h3>Une IA sur-mesure</h3><p>Chaque assistant a sa propre personnalité et son propre "cerveau" (son prompt système). Il parle comme vous le souhaitez.</p></div>
+            <div class="feature-card"><div class="icon">📅</div><h3>Prise de RDV intégrée</h3><p>Vos clients peuvent réserver un créneau directement depuis le chat. Les rendez-vous arrivent dans votre tableau de bord.</p></div>
+            <div class="feature-card"><div class="icon">📎</div><h3>Upload de fichiers</h3><p>Envoyez et recevez des documents, des images ou des ordonnances directement dans la conversation.</p></div>
+            <div class="feature-card"><div class="icon">🎙️</div><h3>Voix naturelle</h3><p>L'assistant lit ses réponses à voix haute avec une voix humaine ultra-naturelle (via OpenAI).</p></div>
+            <div class="feature-card"><div class="icon">🌐</div><h3>Widget intégrable</h3><p>Ajoutez le chat sur n'importe quel site web (WordPress, Shopify, etc.) en 1 ligne de code.</p></div>
+            <div class="feature-card"><div class="icon">📊</div><h3>Tableau de bord complet</h3><p>Suivez les conversations, les rendez-vous, et les statistiques de chaque client depuis votre espace Super Admin.</p></div>
         </div>
     </section>
 
     <section class="testimonials" id="testimonials">
         <h2>Ils nous font confiance ⭐</h2>
         <div style="display: flex; justify-content: center; gap: 30px; flex-wrap: wrap; max-width: 1000px; margin: 0 auto;">
-            <div class="feature-card" style="flex: 1; min-width: 250px; text-align: left;">
-                <div style="color: #facc15; margin-bottom: 15px;">⭐⭐⭐⭐⭐</div>
-                <p style="font-style: italic; color: #e0e6ed;">"Depuis que j'utilise HATIMEDIA, je ne rate plus aucun rendez-vous. Mes clients adorent l'assistant !"</p>
-                <p style="margin-top: 20px; font-weight: bold; color: #94a3b8;">- Pizzeria Roma 🍕</p>
-            </div>
-            <div class="feature-card" style="flex: 1; min-width: 250px; text-align: left;">
-                <div style="color: #facc15; margin-bottom: 15px;">⭐⭐⭐⭐⭐</div>
-                <p style="font-style: italic; color: #e0e6ed;">"L'IA répond avec un accent italien, c'est incroyable. Mes commandes ont explosé."</p>
-                <p style="margin-top: 20px; font-weight: bold; color: #94a3b8;">- Boulangerie Martin 🥖</p>
-            </div>
-            <div class="feature-card" style="flex: 1; min-width: 250px; text-align: left;">
-                <div style="color: #facc15; margin-bottom: 15px;">⭐⭐⭐⭐⭐</div>
-                <p style="font-style: italic; color: #e0e6ed;">"Un gain de temps énorme pour mon cabinet. Le tableau de bord est génial."</p>
-                <p style="margin-top: 20px; font-weight: bold; color: #94a3b8;">- Cabinet Dupont ⚖️</p>
-            </div>
+            <div class="feature-card" style="flex: 1; min-width: 250px; text-align: left;"><div style="color: #facc15; margin-bottom: 15px;">⭐⭐⭐⭐⭐</div><p style="font-style: italic; color: #e0e6ed;">"Depuis que j'utilise HATIMEDIA, je ne rate plus aucun rendez-vous. Mes clients adorent l'assistant !"</p><p style="margin-top: 20px; font-weight: bold; color: #94a3b8;">- Pizzeria Roma 🍕</p></div>
+            <div class="feature-card" style="flex: 1; min-width: 250px; text-align: left;"><div style="color: #facc15; margin-bottom: 15px;">⭐⭐⭐⭐⭐</div><p style="font-style: italic; color: #e0e6ed;">"L'IA répond avec un accent italien, c'est incroyable. Mes commandes ont explosé."</p><p style="margin-top: 20px; font-weight: bold; color: #94a3b8;">- Boulangerie Martin 🥖</p></div>
+            <div class="feature-card" style="flex: 1; min-width: 250px; text-align: left;"><div style="color: #facc15; margin-bottom: 15px;">⭐⭐⭐⭐⭐</div><p style="font-style: italic; color: #e0e6ed;">"Un gain de temps énorme pour mon cabinet. Le tableau de bord est génial."</p><p style="margin-top: 20px; font-weight: bold; color: #94a3b8;">- Cabinet Dupont ⚖️</p></div>
         </div>
     </section>
 
     <section class="pricing" id="pricing">
         <h2>Des tarifs simples et transparents</h2>
         <p>Choisissez le plan qui correspond à vos besoins.</p>
-        
         <div class="pricing-grid">
             <div class="price-card price-free">
-                <h3>Découverte</h3>
-                <div class="price">0€ <span>/ mois</span></div>
+                <h3>Découverte</h3><div class="price">0€ <span>/ mois</span></div>
                 <p>Parfait pour tester la puissance de l'IA.</p>
-                <ul>
-                    <li>✅ 1 assistant IA</li>
-                    <li>✅ 50 messages / mois</li>
-                    <li>✅ Historique basique</li>
-                    <li class="disabled">❌ Prise de RDV</li>
-                    <li class="disabled">❌ Voix premium</li>
-                </ul>
+                <ul><li>✅ 1 assistant IA</li><li>✅ 50 messages / mois</li><li>✅ Historique basique</li><li class="disabled">❌ Prise de RDV</li><li class="disabled">❌ Voix premium</li></ul>
                 <a href="/mon-espace?slug=hatimedia" class="btn-plan">Commencer gratuitement</a>
             </div>
-
             <div class="price-card price-premium">
                 <div class="badge-recommended">RECOMMANDÉ</div>
-                <h3>Premium</h3>
-                <div class="price">19€ <span>/ mois</span></div>
+                <h3>Premium</h3><div class="price">19€ <span>/ mois</span></div>
                 <p>Pour les entreprises qui veulent automatiser à fond.</p>
-                <ul>
-                    <li>✅ Assistants illimités</li>
-                    <li>✅ Messages illimités</li>
-                    <li>✅ Prise de RDV intégrée</li>
-                    <li>✅ Voix premium (OpenAI)</li>
-                    <li>✅ Support prioritaire</li>
-                </ul>
+                <ul><li>✅ Assistants illimités</li><li>✅ Messages illimités</li><li>✅ Prise de RDV intégrée</li><li>✅ Voix premium (OpenAI)</li><li>✅ Support prioritaire</li></ul>
                 <a href="/mon-espace?slug=hatimedia" class="btn-plan">Passer au Premium</a>
             </div>
         </div>
@@ -231,9 +215,8 @@
             <a href="/c/pizzeria-roma" style="color: #4ade80; display: block; margin-bottom: 5px;">🍕 Pizzeria Roma (italien)</a>
             <a href="/c/boulangerie-martin" style="color: #4ade80; display: block; margin-bottom: 5px;">🥖 Boulangerie Martin (français)</a>
             <a href="/c/cabinet-dupont" style="color: #4ade80; display: block; margin-bottom: 15px;">⚖️ Cabinet Dupont (avocat)</a>
-            
             <h3 style="margin-top: 30px;">📎 Intégration sur votre site :</h3>
-            <p style="color: #94a3b8; margin-bottom: 10px;">Copiez-collez ce code avant la fermeture de votre balise <code style="background: none; padding: 0; color: #e0e6ed;">&lt;/body&gt;</code> :</p>
+            <p style="color: #94a3b8; margin-bottom: 10px;">Copiez-collez ce code avant la fermeture de votre balise <code style="background: none; padding: 0; color: #e0e6ed; display: inline;">&lt;/body&gt;</code> :</p>
             <code>&lt;script src="https://hatimedia.onrender.com/widget.js" data-client="pizzeria-roma"&gt;&lt;/script&gt;</code>
         </div>
     </section>
@@ -245,18 +228,14 @@
     </section>
 
     <footer>
-        &copy; 2026 HATIMEDIA. Tous droits réservés. <br>
+        &copy; 2026 HATIMEDIA. Tous droits réservés.<br>
         Créé avec ❤️ pour les entreprises qui veulent se démarquer.
     </footer>
 
     <script>
         function toggleMenu() {
             var menu = document.getElementById("mobileMenu");
-            if (menu.style.display === "flex") {
-                menu.style.display = "none";
-            } else {
-                menu.style.display = "flex";
-            }
+            if (menu.style.display === "flex") { menu.style.display = "none"; } else { menu.style.display = "flex"; }
         }
     </script>
 </body>
