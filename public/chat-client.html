@@ -29,7 +29,6 @@
         .assistant:hover .copy-btn { opacity: 1; }
         .copy-btn { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.06); border: 0; border-radius: 6px; padding: 3px 6px; cursor: pointer; font-size: 12px; opacity: 0; transition: opacity 0.2s; }
         .copy-btn:hover { background: rgba(0,0,0,0.15); }
-        /* NOUVEAU : IMAGE PREVIEW */
         .image-msg { align-self: flex-end; max-width: 65%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
         .image-msg img { max-width: 100%; max-height: 280px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); cursor: pointer; display: block; transition: transform 0.2s; }
         .image-msg img:hover { transform: scale(1.02); }
@@ -86,7 +85,7 @@
             <div class="logo" id="clientLogo">💬</div>
             <div class="info">
                 <h1 id="clientName">Chargement...</h1>
-                <p>En ligne · Répond en 5 sec</p>
+                <p id="responseTime">En ligne · ⏱️ Répond en 5 sec</p>
             </div>
             <a id="whatsappBtn" href="#" target="_blank">🟢 WhatsApp</a>
             <a id="callBtn" href="#" style="display:none;">📞 Appeler</a>
@@ -156,7 +155,6 @@
         </div>
     </div>
 
-    <!-- NOUVEAU : LIGHTBOX (plein écran) -->
     <div class="lightbox" id="lightbox" onclick="closeLightbox()">
         <button class="lb-close" onclick="closeLightbox()">✕</button>
         <img id="lightboxImg" src="" alt="">
@@ -181,6 +179,35 @@
         var userName = localStorage.getItem("hatimedia_name_" + slug) || "";
         var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
         var dernierRdv = null;
+
+        // ===== TEMPS DE RÉPONSE DYNAMIQUE =====
+        var responseTimes = [];
+        var msgStartTime = null;
+        var MAX_RESPONSE_SAMPLES = 5;
+
+        function updateResponseTime() {
+            var el = document.getElementById("responseTime");
+            if (!el) return;
+            if (responseTimes.length === 0) {
+                el.textContent = "En ligne · ⏱️ Répond en 5 sec";
+                return;
+            }
+            var sum = responseTimes.reduce(function(a, b) { return a + b; }, 0);
+            var avg = sum / responseTimes.length;
+            var display;
+            if (avg < 1) display = "moins d'1 sec";
+            else display = Math.round(avg) + " sec";
+            el.textContent = "En ligne · ⏱️ Répond en " + display;
+        }
+
+        function enregistrerTempsReponse() {
+            if (!msgStartTime) return;
+            var elapsed = (Date.now() - msgStartTime) / 1000;
+            msgStartTime = null;
+            responseTimes.push(elapsed);
+            if (responseTimes.length > MAX_RESPONSE_SAMPLES) responseTimes.shift();
+            updateResponseTime();
+        }
 
         // ===== LIGHTBOX =====
         function showLightbox(src) {
@@ -306,7 +333,6 @@
                 var r = await fetch("/api/upload", { method: "POST", body: formData });
                 var data = await r.json(); thinking.remove();
                 if (data.ok) {
-                    // ⬇️ NOUVEAU : Si c'est une image, on affiche une miniature cliquable
                     if (file.type.startsWith("image/") && data.url) {
                         var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
                         var imgDiv = document.createElement("div");
@@ -331,17 +357,19 @@
             hideQuickReplies();
             initAudio(); if (voixDispo) window.speechSynthesis.cancel();
             enCours = true; sendBtn.disabled = true; ajouterMessage(texte, "user"); input.value = "";
+            msgStartTime = Date.now(); // ⏱️ démarre le chrono
             var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking); chat.scrollTop = chat.scrollHeight;
             try {
                 var r = await fetch("/api/chat-client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: texte, sessionId: sessionId, conversationId: conversationId, slug: slug, userName: userName, userEmail: userEmail }) });
                 var data = await r.json(); thinking.remove();
                 if (data.reply) {
+                    enregistrerTempsReponse(); // ⏱️ met à jour le temps
                     ecrireMessage(data.reply);
                     if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); document.getElementById("newConvBar").style.display = "block"; }
                     bip(); parler(data.reply);
                 }
-                else { ajouterMessage("Erreur : " + (data.error || "Désolé, une erreur est survenue."), "assistant"); }
-            } catch (error) { thinking.remove(); ajouterMessage("Connexion perdue.", "assistant"); }
+                else { enregistrerTempsReponse(); ajouterMessage("Erreur : " + (data.error || "Désolé, une erreur est survenue."), "assistant"); }
+            } catch (error) { msgStartTime = null; thinking.remove(); ajouterMessage("Connexion perdue.", "assistant"); }
             enCours = false; sendBtn.disabled = false; input.focus();
         }
 
