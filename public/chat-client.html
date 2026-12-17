@@ -23,9 +23,21 @@
         .chat { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; background: #f8f9fc; }
         .welcome-msg { text-align: center; padding: 30px 20px; color: #4b5563; background: rgba(255,255,255,0.95); border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); margin: auto; }
         .welcome-msg .emoji { font-size: 42px; margin-bottom: 12px; }
-        .message { max-width: 78%; padding: 12px 16px; border-radius: 18px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+        .message { max-width: 78%; padding: 12px 16px; border-radius: 18px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.06); position: relative; }
         .user { align-self: flex-end; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #fff; border-bottom-right-radius: 5px; }
         .assistant { align-self: flex-start; background: #fff; color: #1f2937; border-bottom-left-radius: 5px; border: 1px solid #e2e7f0; }
+        .assistant:hover .copy-btn { opacity: 1; }
+        .copy-btn { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.06); border: 0; border-radius: 6px; padding: 3px 6px; cursor: pointer; font-size: 12px; opacity: 0; transition: opacity 0.2s; }
+        .copy-btn:hover { background: rgba(0,0,0,0.15); }
+        /* NOUVEAU : IMAGE PREVIEW */
+        .image-msg { align-self: flex-end; max-width: 65%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .image-msg img { max-width: 100%; max-height: 280px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.15); cursor: pointer; display: block; transition: transform 0.2s; }
+        .image-msg img:hover { transform: scale(1.02); }
+        .image-msg .img-name { font-size: 11px; color: #64748b; padding-right: 4px; }
+        .lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 10001; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
+        .lightbox.open { display: flex; }
+        .lightbox img { max-width: 95%; max-height: 95%; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+        .lightbox .lb-close { position: absolute; top: 20px; right: 20px; color: white; font-size: 30px; cursor: pointer; background: none; border: 0; }
         .thinking { align-self: flex-start; background: #fff; border: 1px solid #e2e7f0; padding: 14px 18px; border-radius: 18px; display: flex; gap: 5px; align-items: center; }
         .thinking .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; animation: dotBounce 1.4s infinite ease-in-out; }
         .thinking .dot:nth-child(1) { animation-delay: -0.32s; } .thinking .dot:nth-child(2) { animation-delay: -0.16s; }
@@ -60,6 +72,7 @@
             body { padding: 0; } .app { height: 100dvh; border-radius: 0; max-width: 100%; box-shadow: none; }
             .header { padding: 15px; gap: 8px; flex-wrap: wrap; } .header h1 { font-size: 16px; }
             .message { max-width: 85%; font-size: 14px; }
+            .image-msg { max-width: 80%; }
             .input-area { padding: 10px; gap: 6px; } #message { padding: 10px 14px; font-size: 14px; }
             .send { width: 42px; height: 42px; } .voice-btn { width: 38px; height: 38px; font-size: 18px; }
             #whatsappBtn, #callBtn { padding: 8px 12px; font-size: 12px; }
@@ -143,6 +156,12 @@
         </div>
     </div>
 
+    <!-- NOUVEAU : LIGHTBOX (plein écran) -->
+    <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+        <button class="lb-close" onclick="closeLightbox()">✕</button>
+        <img id="lightboxImg" src="" alt="">
+    </div>
+
     <script>
         var pathParts = window.location.pathname.split("/");
         var slug = pathParts[pathParts.length - 1] || "hatimedia";
@@ -162,6 +181,17 @@
         var userName = localStorage.getItem("hatimedia_name_" + slug) || "";
         var userEmail = localStorage.getItem("hatimedia_email_" + slug) || "";
         var dernierRdv = null;
+
+        // ===== LIGHTBOX =====
+        function showLightbox(src) {
+            var lb = document.getElementById("lightbox");
+            var img = document.getElementById("lightboxImg");
+            img.src = src;
+            lb.classList.add("open");
+        }
+        function closeLightbox() {
+            document.getElementById("lightbox").classList.remove("open");
+        }
 
         // ===== QUICK REPLIES =====
         var QUICK_REPLIES = [
@@ -233,8 +263,39 @@
             } catch (e) { document.getElementById("welcomeMsg").innerHTML = '<div class="emoji">⚠️</div><p>Erreur de connexion au serveur.</p>'; }
         }
 
-        function ajouterMessage(texte, type) { var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove(); var div = document.createElement("div"); div.className = "message " + type; div.textContent = texte; chat.appendChild(div); chat.scrollTop = chat.scrollHeight; return div; }
-        function ecrireMessage(texte) { var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove(); var div = document.createElement("div"); div.className = "message assistant"; chat.appendChild(div); var i = 0; var interval = setInterval(function() { div.textContent += texte.charAt(i); chat.scrollTop = chat.scrollHeight; i++; if (i >= texte.length) clearInterval(interval); }, 15); }
+        function ajouterBoutonCopie(div, texte) {
+            var btn = document.createElement("button");
+            btn.className = "copy-btn";
+            btn.innerHTML = "📋";
+            btn.title = "Copier le texte";
+            btn.onclick = function(e) {
+                e.stopPropagation();
+                navigator.clipboard.writeText(texte).then(function() {
+                    btn.innerHTML = "✓";
+                    setTimeout(function() { btn.innerHTML = "📋"; }, 1500);
+                }).catch(function() {});
+            };
+            div.appendChild(btn);
+        }
+
+        function ajouterMessage(texte, type) {
+            var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
+            var div = document.createElement("div"); div.className = "message " + type; div.textContent = texte;
+            chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+            if (type === "assistant") ajouterBoutonCopie(div, texte);
+            return div;
+        }
+
+        function ecrireMessage(texte) {
+            var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
+            var div = document.createElement("div"); div.className = "message assistant"; chat.appendChild(div);
+            var i = 0; var interval = setInterval(function() {
+                div.textContent += texte.charAt(i);
+                chat.scrollTop = chat.scrollHeight;
+                i++;
+                if (i >= texte.length) { clearInterval(interval); ajouterBoutonCopie(div, texte); }
+            }, 15);
+        }
 
         async function envoyerFichier() {
             var file = document.getElementById("fileInput").files[0]; if (!file) return;
@@ -244,8 +305,23 @@
             try {
                 var r = await fetch("/api/upload", { method: "POST", body: formData });
                 var data = await r.json(); thinking.remove();
-                if (data.ok) { ajouterMessage("📎 Fichier envoyé : " + data.nom, "user"); input.value = "[L'utilisateur a envoyé un fichier : " + data.nom + "]"; envoyerMessage(); }
-                else { ajouterMessage("Erreur lors de l'envoi du fichier.", "assistant"); }
+                if (data.ok) {
+                    // ⬇️ NOUVEAU : Si c'est une image, on affiche une miniature cliquable
+                    if (file.type.startsWith("image/") && data.url) {
+                        var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
+                        var imgDiv = document.createElement("div");
+                        imgDiv.className = "image-msg";
+                        imgDiv.innerHTML = '<img src="' + data.url + '" alt="' + data.nom + '" onclick="showLightbox(this.src)"><div class="img-name">📷 ' + data.nom + '</div>';
+                        chat.appendChild(imgDiv);
+                        chat.scrollTop = chat.scrollHeight;
+                    } else {
+                        ajouterMessage("📎 Fichier envoyé : " + data.nom, "user");
+                    }
+                    input.value = "[L'utilisateur a envoyé un fichier : " + data.nom + "]";
+                    envoyerMessage();
+                } else {
+                    ajouterMessage("Erreur lors de l'envoi du fichier.", "assistant");
+                }
             } catch(e) { thinking.remove(); }
             document.getElementById("fileInput").value = "";
         }
