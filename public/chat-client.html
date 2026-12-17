@@ -184,22 +184,15 @@
         var responseTimes = [];
         var msgStartTime = null;
         var MAX_RESPONSE_SAMPLES = 5;
-
         function updateResponseTime() {
             var el = document.getElementById("responseTime");
             if (!el) return;
-            if (responseTimes.length === 0) {
-                el.textContent = "En ligne · ⏱️ Répond en 5 sec";
-                return;
-            }
+            if (responseTimes.length === 0) { el.textContent = "En ligne · ⏱️ Répond en 5 sec"; return; }
             var sum = responseTimes.reduce(function(a, b) { return a + b; }, 0);
             var avg = sum / responseTimes.length;
-            var display;
-            if (avg < 1) display = "moins d'1 sec";
-            else display = Math.round(avg) + " sec";
+            var display = avg < 1 ? "moins d'1 sec" : Math.round(avg) + " sec";
             el.textContent = "En ligne · ⏱️ Répond en " + display;
         }
-
         function enregistrerTempsReponse() {
             if (!msgStartTime) return;
             var elapsed = (Date.now() - msgStartTime) / 1000;
@@ -210,23 +203,11 @@
         }
 
         // ===== LIGHTBOX =====
-        function showLightbox(src) {
-            var lb = document.getElementById("lightbox");
-            var img = document.getElementById("lightboxImg");
-            img.src = src;
-            lb.classList.add("open");
-        }
-        function closeLightbox() {
-            document.getElementById("lightbox").classList.remove("open");
-        }
+        function showLightbox(src) { document.getElementById("lightboxImg").src = src; document.getElementById("lightbox").classList.add("open"); }
+        function closeLightbox() { document.getElementById("lightbox").classList.remove("open"); }
 
         // ===== QUICK REPLIES =====
-        var QUICK_REPLIES = [
-            "📅 Prendre un rendez-vous",
-            "🕐 Quels sont vos horaires ?",
-            "📍 Où êtes-vous situés ?",
-            "💰 Quels sont vos tarifs ?"
-        ];
+        var QUICK_REPLIES = ["📅 Prendre un rendez-vous","🕐 Quels sont vos horaires ?","📍 Où êtes-vous situés ?","💰 Quels sont vos tarifs ?"];
         function renderQuickReplies() {
             var container = document.getElementById("quickReplies");
             if (!container) return;
@@ -235,7 +216,7 @@
             }).join("");
         }
         function envoyerQuick(texte) { input.value = texte; envoyerMessage(); }
-        function hideQuickReplies() { var container = document.getElementById("quickReplies"); if (container) container.style.display = "none"; }
+        function hideQuickReplies() { var c = document.getElementById("quickReplies"); if (c) c.style.display = "none"; }
         renderQuickReplies();
 
         function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
@@ -292,19 +273,10 @@
 
         function ajouterBoutonCopie(div, texte) {
             var btn = document.createElement("button");
-            btn.className = "copy-btn";
-            btn.innerHTML = "📋";
-            btn.title = "Copier le texte";
-            btn.onclick = function(e) {
-                e.stopPropagation();
-                navigator.clipboard.writeText(texte).then(function() {
-                    btn.innerHTML = "✓";
-                    setTimeout(function() { btn.innerHTML = "📋"; }, 1500);
-                }).catch(function() {});
-            };
+            btn.className = "copy-btn"; btn.innerHTML = "📋"; btn.title = "Copier le texte";
+            btn.onclick = function(e) { e.stopPropagation(); navigator.clipboard.writeText(texte).then(function() { btn.innerHTML = "✓"; setTimeout(function() { btn.innerHTML = "📋"; }, 1500); }).catch(function() {}); };
             div.appendChild(btn);
         }
-
         function ajouterMessage(texte, type) {
             var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
             var div = document.createElement("div"); div.className = "message " + type; div.textContent = texte;
@@ -312,39 +284,35 @@
             if (type === "assistant") ajouterBoutonCopie(div, texte);
             return div;
         }
-
         function ecrireMessage(texte) {
             var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
             var div = document.createElement("div"); div.className = "message assistant"; chat.appendChild(div);
-            var i = 0; var interval = setInterval(function() {
-                div.textContent += texte.charAt(i);
-                chat.scrollTop = chat.scrollHeight;
-                i++;
-                if (i >= texte.length) { clearInterval(interval); ajouterBoutonCopie(div, texte); }
-            }, 15);
+            var i = 0; var interval = setInterval(function() { div.textContent += texte.charAt(i); chat.scrollTop = chat.scrollHeight; i++; if (i >= texte.length) { clearInterval(interval); ajouterBoutonCopie(div, texte); } }, 15);
         }
 
+        // ===== ENVOI DE FICHIER AVEC VISION IA =====
         async function envoyerFichier() {
             var file = document.getElementById("fileInput").files[0]; if (!file) return;
             hideQuickReplies();
-            var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking);
+            var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking); chat.scrollTop = chat.scrollHeight;
             var formData = new FormData(); formData.append("fichier", file);
             try {
                 var r = await fetch("/api/upload", { method: "POST", body: formData });
                 var data = await r.json(); thinking.remove();
                 if (data.ok) {
+                    var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
+                    // On affiche la miniature (image) ou un message (autre fichier)
                     if (file.type.startsWith("image/") && data.url) {
-                        var welcome = document.getElementById("welcomeMsg"); if (welcome) welcome.remove();
                         var imgDiv = document.createElement("div");
                         imgDiv.className = "image-msg";
                         imgDiv.innerHTML = '<img src="' + data.url + '" alt="' + data.nom + '" onclick="showLightbox(this.src)"><div class="img-name">📷 ' + data.nom + '</div>';
-                        chat.appendChild(imgDiv);
-                        chat.scrollTop = chat.scrollHeight;
+                        chat.appendChild(imgDiv); chat.scrollTop = chat.scrollHeight;
+                        // On envoie l'image à l'IA pour qu'elle la voie
+                        await envoyerMessageAvecImage("[L'utilisateur a envoyé une image]", data.url);
                     } else {
                         ajouterMessage("📎 Fichier envoyé : " + data.nom, "user");
+                        await envoyerMessageAvecImage("[L'utilisateur a envoyé un fichier : " + data.nom + "]", null);
                     }
-                    input.value = "[L'utilisateur a envoyé un fichier : " + data.nom + "]";
-                    envoyerMessage();
                 } else {
                     ajouterMessage("Erreur lors de l'envoi du fichier.", "assistant");
                 }
@@ -352,18 +320,39 @@
             document.getElementById("fileInput").value = "";
         }
 
+        async function envoyerMessageAvecImage(texte, imageUrl) {
+            if (enCours || !clientConfig) return;
+            enCours = true; sendBtn.disabled = true;
+            msgStartTime = Date.now();
+            var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking); chat.scrollTop = chat.scrollHeight;
+            try {
+                var r = await fetch("/api/chat-client", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: texte, sessionId: sessionId, conversationId: conversationId, slug: slug, userName: userName, userEmail: userEmail, imageUrl: imageUrl })
+                });
+                var data = await r.json(); thinking.remove();
+                if (data.reply) {
+                    enregistrerTempsReponse();
+                    ecrireMessage(data.reply);
+                    if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); document.getElementById("newConvBar").style.display = "block"; }
+                    bip(); parler(data.reply);
+                } else { enregistrerTempsReponse(); ajouterMessage("Erreur : " + (data.error || "Erreur"), "assistant"); }
+            } catch (error) { msgStartTime = null; thinking.remove(); ajouterMessage("Connexion perdue.", "assistant"); }
+            enCours = false; sendBtn.disabled = false; input.focus();
+        }
+
         async function envoyerMessage() {
             var texte = input.value.trim(); if (!texte || enCours || !clientConfig) return;
             hideQuickReplies();
             initAudio(); if (voixDispo) window.speechSynthesis.cancel();
             enCours = true; sendBtn.disabled = true; ajouterMessage(texte, "user"); input.value = "";
-            msgStartTime = Date.now(); // ⏱️ démarre le chrono
+            msgStartTime = Date.now();
             var thinking = document.createElement("div"); thinking.className = "thinking"; thinking.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>'; chat.appendChild(thinking); chat.scrollTop = chat.scrollHeight;
             try {
                 var r = await fetch("/api/chat-client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: texte, sessionId: sessionId, conversationId: conversationId, slug: slug, userName: userName, userEmail: userEmail }) });
                 var data = await r.json(); thinking.remove();
                 if (data.reply) {
-                    enregistrerTempsReponse(); // ⏱️ met à jour le temps
+                    enregistrerTempsReponse();
                     ecrireMessage(data.reply);
                     if (data.conversationId) { conversationId = data.conversationId; localStorage.setItem("hatimedia_conv_" + slug, conversationId); document.getElementById("newConvBar").style.display = "block"; }
                     bip(); parler(data.reply);
@@ -387,11 +376,7 @@
             try {
                 var r = await fetch("/api/rdv-client", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: slug, patientName: nom, patientEmail: email, date: date, heure: heure }) });
                 var data = await r.json();
-                if (data.ok) {
-                    fermerModalRdv();
-                    afficherConfirmationRDV(nom, date, heure || "09:00");
-                    document.getElementById("rdvNom").value = ""; document.getElementById("rdvEmail").value = ""; document.getElementById("rdvDate").value = ""; document.getElementById("rdvHeure").value = "";
-                }
+                if (data.ok) { fermerModalRdv(); afficherConfirmationRDV(nom, date, heure || "09:00"); document.getElementById("rdvNom").value = ""; document.getElementById("rdvEmail").value = ""; document.getElementById("rdvDate").value = ""; document.getElementById("rdvHeure").value = ""; }
                 else { errorDiv.innerText = data.error; }
             } catch (e) { errorDiv.innerText = "Erreur de connexion au serveur."; }
         }
@@ -420,21 +405,14 @@
             var ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//HATIMEDIA//RDV//FR\r\nBEGIN:VEVENT\r\nUID:" + Date.now() + "@hatimedia\r\nDTSTAMP:" + fmt(new Date()) + "\r\nDTSTART:" + fmt(d) + "\r\nDTEND:" + fmt(endDate) + "\r\nSUMMARY:RDV " + dernierRdv.nom + " — " + dernierRdv.avec + "\r\nDESCRIPTION:Rendez-vous confirmé via le chat HATIMEDIA\r\nEND:VEVENT\r\nEND:VCALENDAR";
             var blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
             var url = URL.createObjectURL(blob);
-            var a = document.createElement("a");
-            a.href = url; a.download = "rdv_" + dernierRdv.nom.replace(/\s+/g, "_") + "_" + dernierRdv.date + ".ics"; a.click();
+            var a = document.createElement("a"); a.href = url; a.download = "rdv_" + dernierRdv.nom.replace(/\s+/g, "_") + "_" + dernierRdv.date + ".ics"; a.click();
             URL.revokeObjectURL(url);
         }
 
-        (function initIdentity() {
-            var identityModal = document.getElementById("identityModal");
-            if (!userName && identityModal) { identityModal.style.display = "flex"; }
-        })();
+        (function initIdentity() { var identityModal = document.getElementById("identityModal"); if (!userName && identityModal) { identityModal.style.display = "flex"; } })();
         function sauvegarderIdentite() {
-            var nomInput = document.getElementById("userNameInput");
-            var emailInput = document.getElementById("userEmailInput");
-            var identityModal = document.getElementById("identityModal");
-            var nom = nomInput ? nomInput.value.trim() : "";
-            var email = emailInput ? emailInput.value.trim() : "";
+            var nomInput = document.getElementById("userNameInput"); var emailInput = document.getElementById("userEmailInput"); var identityModal = document.getElementById("identityModal");
+            var nom = nomInput ? nomInput.value.trim() : ""; var email = emailInput ? emailInput.value.trim() : "";
             if (!nom) return alert("Merci de donner votre prénom.");
             userName = nom; userEmail = email;
             localStorage.setItem("hatimedia_name_" + slug, nom);
