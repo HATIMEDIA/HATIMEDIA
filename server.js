@@ -1111,14 +1111,28 @@ app.get("/api/client/:slug/emails", async (req, res) => {
     }
 });
 
+function getImapConfig(email) {
+    const domain = (email.split("@")[1] || "").toLowerCase();
+    if (domain === "gmail.com" || domain === "googlemail.com") {
+        return { host: "imap.gmail.com", port: 993, tls: true };
+    } else if (domain === "hotmail.com" || domain === "outlook.com" || domain === "live.com" || domain === "msn.com") {
+        return { host: "imap-mail.outlook.com", port: 993, tls: true };
+    } else if (domain === "yahoo.com" || domain === "yahoo.fr") {
+        return { host: "imap.mail.yahoo.com", port: 993, tls: true };
+    } else {
+        return { host: "imap." + domain, port: 993, tls: true };
+    }
+}
+
 function lireDerniersEmails(email, limit) {
     return new Promise((resolve, reject) => {
+        const config = getImapConfig(email);
         const imap = new Imap({
             user: email,
-            password: process.env.GMAIL_APP_PASSWORD, // Le mot de passe d'application
-            host: "imap.gmail.com",
-            port: 993,
-            tls: true,
+            password: process.env.GMAIL_APP_PASSWORD,
+            host: config.host,
+            port: config.port,
+            tls: config.tls,
             tlsOptions: { rejectUnauthorized: false }
         });
 
@@ -1132,7 +1146,6 @@ function lireDerniersEmails(email, limit) {
                     if (err) { imap.end(); return reject(err); }
                     if (!results || results.length === 0) { imap.end(); return resolve([]); }
 
-                    // On prend les N derniers (les plus récents)
                     const recents = results.slice(-limit);
                     const fetch = imap.fetch(recents, { bodies: "" });
 
@@ -1144,7 +1157,7 @@ function lireDerniersEmails(email, limit) {
                                     from: parsed.from?.text || "Inconnu",
                                     subject: parsed.subject || "(Sans sujet)",
                                     date: parsed.date || null,
-                                    body: (parsed.text || "").substring(0, 500) // 500 premiers caractères
+                                    body: (parsed.text || "").substring(0, 500)
                                 });
                             });
                         });
@@ -1152,7 +1165,6 @@ function lireDerniersEmails(email, limit) {
 
                     fetch.once("end", () => {
                         imap.end();
-                        // On trie du plus récent au plus ancien
                         emails.sort((a, b) => new Date(b.date) - new Date(a.date));
                         resolve(emails);
                     });
