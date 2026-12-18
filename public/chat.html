@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HATIMEDIA — Discuter</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100dvh;
+            background: linear-gradient(135deg, #f0f2f7 0%, #e0e5ee 100%);
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            min-height: 100dvh;
+            max-width: 700px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 0 40px rgba(0,0,0,.2);
+        }
+
+        .header-banner {
+            position: relative;
+            width: 100%;
+            background: #0f172a;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .header-banner .header-image {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 320px;
+            object-fit: contain;
+        }
+
+        .header-banner .reset {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            z-index: 5;
+            border: 1px solid rgba(255,255,255,.35);
+            background: rgba(0,0,0,.55);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #fff;
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .reprendre-banner {
+            display: none;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+            border-bottom: 1px solid #c7d2fe;
+            text-align: center;
+            font-size: 13px;
+            color: #4338ca;
+        }
+
+        .reprendre-banner.visible { display: block; }
+
+        .reprendre-banner button {
+            margin-left: 8px;
+            border: 0;
+            background: #4338ca;
+            color: #fff;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .chat {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .welcome {
+            text-align: center;
+            margin: auto;
+            padding: 30px 20px;
+            color: #4b5563;
+            background: rgba(255,255,255,.85);
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .welcome .logo-image {
+            display: block;
+            width: 110px;
+            height: 110px;
+            object-fit: contain;
+            margin: 0 auto 16px;
+            border-radius: 20px;
+        }
+
+        .welcome h2 {
+            color: #111827;
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+
+        .welcome h3 {
+            font-size: 14px;
+            margin: 4px 0;
+            font-weight: 500;
+        }
+
+        .welcome p {
+            font-size: 13px;
+            line-height: 1.4;
+            margin: 4px 0;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+            padding: 0 10px;
+        }
+
+        .action-card {
+            padding: 14px 10px;
+            border: 1px solid #e2e7f0;
+            border-radius: 14px;
+            background: #fff;
+            color: #172033;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,.1);
+        }
+
+        .action-card.actif {
+            background: #2563eb;
+            color: #fff;
+            border-color: #2563eb;
+        }
+
+        .action-card.actif strong,
+        .action-card.actif small {
+            color: #fff;
+        }
+
+        .action-icon {
+            font-size: 22px;
+        }
+
+        .action-card strong {
+            font-size: 12px;
+            color: #18233a;
+        }
+
+        .action-card small {
+            font-size: 10px;
+            color: #7a8495;
+        }
+
+        .message {
+            max-width: 78%;
+            padding: 11px 15px;
+            border-radius: 18px;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 15px;
+            animation: fadeIn .2s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user {
+            align-self: flex-end;
+            background: #2563eb;
+            color: #fff;
+            border-bottom-right-radius: 5px;
+        }
+
+        .assistant {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.95);
+            color: #1f2937;
+            border-bottom-left-radius: 5px;
+        }
+
+        .thinking {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.95);
+            color: #6b7280;
+            font-style: italic;
+            padding: 11px 15px;
+            border-radius: 18px;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+
+        .input-area {
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-top: 1px solid #e7ebf2;
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        #message {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid #d9dfeb;
+            border-radius: 22px;
+            background: #f8f9fc;
+            padding: 12px 16px;
+            font-size: 15px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        #message:focus {
+            border-color: #8797c5;
+            box-shadow: 0 0 0 3px rgba(90,110,170,.10);
+        }
+
+        .send {
+            width: 46px;
+            height: 46px;
+            border: 0;
+            border-radius: 50%;
+            background: #2563eb;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background .15s, transform .15s;
+        }
+
+        .send:hover { background: #1d4ed8; transform: scale(1.05); }
+        .send:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+
+        footer {
+            padding: 10px 16px 14px;
+            text-align: center;
+            font-size: 11px;
+            color: #9ca3af;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <header class="header-banner">
+        <img src="/fond-chat.jpg" alt="HATIMEDIA" class="header-image">
+        <button class="reset" onclick="nouvelleConversation()">Nouveau</button>
+    </header>
+
+    <div id="reprendreBanner" class="reprendre-banner">
+        💬 Vous avez une conversation en cours.
+        <button onclick="reprendreConversation()">La reprendre</button>
+    </div>
+
+    <div id="chat" class="chat">
+        <div id="welcome" class="welcome">
+            <img src="/mon-logo.png" class="logo-image" alt="HATIMEDIA">
+
+            <h3 style="color:blue;">Bienvenue sur <span style="color:red;">HATIMEDIA</span></h3>
+            <h3 style="color:green;">Miarahaba sy tonga soa eto amin'ny <span style="color:red;">HATIMEDIA</span></h3>
+            <h3 style="color:blue;">Willkommen bei <span style="color:red;">HATIMEDIA</span></h3>
+            <h3 style="color:black;">Karibou Chanzo <span style="color:red;">HATIMEDIA</span></h3>
+            <h3 style="color:blue;">हैटीमीडिया में आपका स्वागत है</h3>
+            <h3 style="color:brown;">Bem-vindo ao <span style="color:red;">HATIMEDIA</span></h3>
+            <h3 style="color:brown;">أهلا بكم في هاتيميديا</h3>
+
+            <p>Posez-moi n'importe quelle question, je suis là pour discuter avec vous.</p>
+
+            <div class="action-grid">
+                <button class="action-card" onclick="document.getElementById('message').focus()">
+                    <span class="action-icon">💬</span>
+                    <strong>DISCUTER</strong>
+                    <small>Écrire un message</small>
+                </button>
+                <button class="action-card" id="btnParler" onclick="toggleParler()">
+                    <span class="action-icon">🎙️</span>
+                    <strong id="btnParlerLabel">PARLER</strong>
+                    <small>Conversation vocale</small>
+                </button>
+                <button class="action-card" onclick="toggleVoix()">
+                    <span class="action-icon">🔊</span>
+                    <strong>VOIX <span id="voixEtat">ON</span></strong>
+                    <small>Réponses en audio</small>
+                </button>
+                <button class="action-card" onclick="nouvelleConversation()">
+                    <span class="action-icon">🔄</span>
+                    <strong>NOUVEAU</strong>
+                    <small>Recommencer à zéro</small>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input id="message" type="text" placeholder="Votre message..." autocomplete="off">
+        <button class="send" id="sendBtn" onclick="envoyerMessage()">➤</button>
+    </div>
+
+    <footer>Propulsé par HATIMEDIA ✨</footer>
+</div>
+
+<script>
+var chat = document.getElementById("chat");
+var input = document.getElementById("message");
+var sendBtn = document.getElementById("sendBtn");
+var reprendreBanner = document.getElementById("reprendreBanner");
+var btnParler = document.getElementById("btnParler");
+var btnParlerLabel = document.getElementById("btnParlerLabel");
+
+var sessionId = localStorage.getItem("hatimedia_public_session");
+if (!sessionId) {
+    sessionId = "sess_" + Math.random().toString(36).substring(2) + Date.now();
+    localStorage.setItem("hatimedia_public_session", sessionId);
+}
+
+var conversationId = null;
+var enCours = false;
+var voixActive = true;
+var modeVocal = false;
+var recognitionActive = null;
+
+function faireParler(texte, callback) {
+    if (!("speechSynthesis" in window)) {
+        if (callback) callback();
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    var voix = new SpeechSynthesisUtterance(texte);
+    var voixDisponibles = window.speechSynthesis.getVoices();
+    var voixFR = voixDisponibles.find(function (v) {
+        return v.lang && v.lang.indexOf("fr") === 0;
+    });
+
+    if (voixFR) voix.voice = voixFR;
+
+    voix.lang = "fr-FR";
+    voix.volume = 1;
+    voix.rate = 1;
+    voix.pitch = 1;
+
+    voix.onend = function () {
+        if (callback) callback();
+    };
+
+    window.speechSynthesis.speak(voix);
+}
+
+if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = function () {
+        window.speechSynthesis.getVoices();
+    };
+}
+
+function toggleVoix() {
+    voixActive = !voixActive;
+    document.getElementById("voixEtat").textContent = voixActive ? "ON" : "OFF";
+
+    if (!voixActive && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function toggleParler() {
+    modeVocal = !modeVocal;
+
+    if (modeVocal) {
+        btnParler.classList.add("actif");
+        btnParlerLabel.textContent = "STOP";
+        demarrerEcoute();
+    } else {
+        btnParler.classList.remove("actif");
+        btnParlerLabel.textContent = "PARLER";
+        arreterEcoute();
+    }
+}
+
+function arreterEcoute() {
+    if (recognitionActive) {
+        try { recognitionActive.abort(); } catch (e) {}
+        recognitionActive = null;
+    }
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+    input.placeholder = "Votre message...";
+}
+
+function demarrerEcoute() {
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("🎙️ La reconnaissance vocale n'est pas disponible dans ce navigateur.\nEssayez Chrome ou Safari.");
+        modeVocal = false;
+        btnParler.classList.remove("actif");
+        btnParlerLabel.textContent = "PARLER";
+        return;
+    }
+
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+
+    if (recognitionActive) {
+        try { recognitionActive.abort(); } catch (e) {}
+        recognitionActive = null;
+    }
+
+    setTimeout(function () {
+        if (!modeVocal) return;
+
+        var recognition = new SpeechRecognition();
+        recognitionActive = recognition;
+
+        recognition.lang = "fr-FR";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = function () {
+            input.placeholder = "🎙️ Je vous écoute...";
+        };
+
+        recognition.onresult = function (event) {
+            var texte = event.results[0][0].transcript;
+            input.value = texte;
+            input.placeholder = "Votre message...";
+            envoyerMessage();
+        };
+
+        recognition.onerror = function (event) {
+            console.error("Erreur micro :", event.error);
+            recognitionActive = null;
+
+            if (event.error === "not-allowed") {
+                alert("🎙️ Autorisez l'accès au micro dans votre navigateur.");
+                modeVocal = false;
+                btnParler.classList.remove("actif");
+                btnParlerLabel.textContent = "PARLER";
+                return;
+            }
+
+            if (event.error === "no-speech") {
+                if (modeVocal) setTimeout(demarrerEcoute, 500);
+                return;
+            }
+
+            if (event.error === "aborted") return;
+
+            if (modeVocal) setTimeout(demarrerEcoute, 800);
+        };
+
+        recognition.onend = function () {
+            recognitionActive = null;
+            input.placeholder = "Votre message...";
+        };
+
+        try {
+            recognition.start();
+        } catch (e) {
+            console.error("Erreur start :", e);
+        }
+    }, 300);
+}
+
+async function verifierHistorique() {
+    try {
+        var r = await fetch("/api/chat-public/historique/" + sessionId);
+        var data = await r.json();
+
+        if (data.ok && data.messages && data.messages.length > 0) {
+            conversationId = data.conversationId;
+            reprendreBanner.classList.add("visible");
+            window._messagesEnAttente = data.messages;
+        }
+    } catch (e) {
+        console.error("Erreur vérification historique :", e);
+    }
+}
+
+function reprendreConversation() {
+    var messages = window._messagesEnAttente;
+    if (!messages) return;
+
+    var welcome = document.getElementById("welcome");
+    if (welcome) welcome.remove();
+
+    reprendreBanner.classList.remove("visible");
+
+    for (var i = 0; i < messages.length; i++) {
+        var m = messages[i];
+        ajouterMessage(m.content, m.role === "user" ? "user" : "assistant", false);
+    }
+    chat.scrollTop = chat.scrollHeight;
+    input.focus();
+}
+
+function ajouterMessage(texte, type, scroll) {
+    if (scroll === undefined) scroll = true;
+
+    var welcome = document.getElementById("welcome");
+    if (welcome) welcome.remove();
+
+    var div = document.createElement("div");
+    div.className = "message " + type;
+    div.textContent = texte;
+    chat.appendChild(div);
+    if (scroll) chat.scrollTop = chat.scrollHeight;
+    return div;
+}
+
+async function envoyerMessage() {
+    var texte = input.value.trim();
+    if (!texte || enCours) return;
+
+    enCours = true;
+    sendBtn.disabled = true;
+
+    reprendreBanner.classList.remove("visible");
+
+    ajouterMessage(texte, "user");
+    input.value = "";
+
+    var thinking = document.createElement("div");
+    thinking.className = "thinking";
+    thinking.textContent = "HATIMEDIA réfléchit...";
+    chat.appendChild(thinking);
+    chat.scrollTop = chat.scrollHeight;
+
+    try {
+        var r = await fetch("/api/chat-public", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                message: texte,
+                sessionId: sessionId,
+                conversationId: conversationId
+            })
+        });
+
+        var data = await r.json();
+        thinking.remove();
+
+        if (data.reply) {
+            ajouterMessage(data.reply, "assistant");
+            if (data.conversationId) conversationId = data.conversationId;
+
+            if (voixActive) {
+                faireParler(data.reply, function () {
+                    if (modeVocal) {
+                        setTimeout(demarrerEcoute, 300);
+                    }
+                });
+            } else {
+                if (modeVocal) {
+                    setTimeout(demarrerEcoute, 500);
+                }
+            }
+        } else {
+            ajouterMessage("Hmm, je n'ai pas pu répondre. Réessayez !", "assistant");
+            if (modeVocal) setTimeout(demarrerEcoute, 800);
+        }
+    } catch (error) {
+        console.error(error);
+        thinking.remove();
+        ajouterMessage("Connexion perdue. Vérifiez votre réseau.", "assistant");
+        if (modeVocal) setTimeout(demarrerEcoute, 1000);
+    }
+
+    enCours = false;
+    sendBtn.disabled = false;
+    input.focus();
+}
+
+function nouvelleConversation() {
+    if (!confirm("Démarrer une nouvelle conversation ?")) return;
+
+    modeVocal = false;
+    arreterEcoute();
+
+    sessionId = "sess_" + Math.random().toString(36).substring(2) + Date.now();
+    localStorage.setItem("hatimedia_public_session", sessionId);
+    conversationId = null;
+
+    location.reload();
+}
+
+input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        envoyerMessage();
+    }
+});
+
+verifierHistorique();
+input.focus();
+</script>
+
+</body>
+</html>
