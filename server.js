@@ -1222,7 +1222,46 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
 });
 
 
+app.post("/api/client/:slug/emails/reply", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        const { to, subject, body, inReplyTo } = req.body;
+        if (!to || !body) return res.status(400).json({ ok: false, error: "Destinataire ou message manquant." });
 
+        const clientResult = await pool.query("SELECT email, name FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        const fromEmail = clientResult.rows[0].email;
+        if (!fromEmail) return res.status(400).json({ ok: false, error: "Ce client n'a pas d'email configuré." });
+
+        const { Resend } = require("resend");
+        const resend = new Resend(process.env.RESEND_API_KEY);
+
+        const emailData = {
+            from: "HATIMEDIA <onboarding@resend.dev>",
+            to: to,
+            replyTo: fromEmail,
+            subject: subject || "Réponse",
+            text: body
+        };
+        if (inReplyTo) {
+            emailData.headers = { "In-Reply-To": inReplyTo, "References": inReplyTo };
+        }
+
+        // ✅ Vérifie l'erreur Resend (sinon elle est silencieuse)
+        const { data, error } = await resend.emails.send(emailData);
+        if (error) {
+            console.error("❌ Resend a refusé :", error);
+            return res.status(400).json({ ok: false, error: error.message || "Resend a refusé l'envoi." });
+        }
+
+        console.log(`✅ Email envoyé via Resend à ${to} (id: ${data.id})`);
+        res.json({ ok: true, message: "Email envoyé.", id: data.id });
+
+    } catch (e) {
+        console.error("Erreur envoi email Resend :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 
 
 
