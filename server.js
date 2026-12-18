@@ -1085,5 +1085,89 @@ app.put("/api/super-admin/clients/:id", verifierToken, async (req, res) => {
     }
 });
 
+// ========================================
+// LECTURE DES EMAILS (IMAP)
+// ========================================
+const Imap = require("imap");
+const { simpleParser } = require("mailparser");
+
+app.get("/api/client/:slug/emails", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        const limit = parseInt(req.query.limit) || 5;
+
+        // On récupère l'email du client (c'est lui qui reçoit les mails)
+        const clientResult = await pool.query("SELECT email FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        const email = clientResult.rows[0].email;
+        if (!email) return res.status(400).json({ ok: false, error: "Ce client n'a pas d'email configuré." });
+
+        // On lit les derniers emails via IMAP
+        const emails = await lireDerniersEmails(email, limit);
+        res.json({ ok: true, emails: emails });
+    } catch (e) {
+        console.error("Erreur lecture emails :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+function lireDerniersEmails(email, limit) {
+    return new Promise((resolve, reject) => {
+        const imap = new Imap({
+            user: email,
+            password: process.env.GMAIL_APP_PASSWORD, // Le mot de passe d'application
+            host: "imap.gmail.com",
+            port: 993,
+            tls: true,
+            tlsOptions: { rejectUnauthorized: false }
+        });
+
+        const emails = [];
+
+        imap.once("ready", () => {
+            imap.openBox("INBOX", true, (err) => {
+                if (err) { imap.end(); return reject(err); }
+
+                imap.search(["ALL"], (err, results) => {
+                    if (err) { imap.end(); return reject(err); }
+                    if (!results || results.length === 0) { imap.end(); return resolve([]); }
+
+                    // On prend les N derniers (les plus récents)
+                    const recents = results.slice(-limit);
+                    const fetch = imap.fetch(recents, { bodies: "" });
+
+                    fetch.on("message", (msg) => {
+                        msg.on("body", (stream) => {
+                            simpleParser(stream, (err, parsed) => {
+                                if (err) return;
+                                emails.push({
+                                    from: parsed.from?.text || "Inconnu",
+                                    subject: parsed.subject || "(Sans sujet)",
+                                    date: parsed.date || null,
+                                    body: (parsed.text || "").substring(0, 500) // 500 premiers caractères
+                                });
+                            });
+                        });
+                    });
+
+                    fetch.once("end", () => {
+                        imap.end();
+                        // On trie du plus récent au plus ancien
+                        emails.sort((a, b) => new Date(b.date) - new Date(a.date));
+                        resolve(emails);
+                    });
+                });
+            });
+        });
+
+        imap.once("error", (err) => reject(err));
+        imap.connect();
+    });
+}
+
+
+
+
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
