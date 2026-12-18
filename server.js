@@ -1180,7 +1180,7 @@ function lireDerniersEmails(email, limit) {
 }
 
 // ========================================
-// RÉPONDRE À UN EMAIL
+// RÉPONDRE À UN EMAIL (via Resend)
 // ========================================
 app.post("/api/client/:slug/emails/reply", async (req, res) => {
     try {
@@ -1193,38 +1193,39 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
         const fromEmail = clientResult.rows[0].email;
         if (!fromEmail) return res.status(400).json({ ok: false, error: "Ce client n'a pas d'email configuré." });
 
-        const nodemailer = require("nodemailer");
-        const transporter = nodemailer.createTransport({
-            host: "smtp.gmail.com",
-            port: 465,
-            secure: true,
-            auth: {
-                user: fromEmail,
-                pass: process.env.GMAIL_APP_PASSWORD
-            }
-        });
+        const { Resend } = require("resend");
+        const resend = new Resend(process.env.RESEND_API_KEY);
 
-        const mailOptions = {
-            from: fromEmail,
+        const emailData = {
+            from: "HATIMEDIA <onboarding@resend.dev>",
             to: to,
+            replyTo: fromEmail,
             subject: subject || "Réponse",
             text: body
         };
+
         if (inReplyTo) {
-            mailOptions.inReplyTo = inReplyTo;
-            mailOptions.references = [inReplyTo];
+            emailData.headers = {
+                "In-Reply-To": inReplyTo,
+                "References": inReplyTo
+            };
         }
 
-        await transporter.sendMail(mailOptions);
-        console.log(`✅ Email envoyé à ${to} depuis ${fromEmail}`);
+        await resend.emails.send(emailData);
+        console.log(`✅ Email envoyé via Resend à ${to} (reply-to: ${fromEmail})`);
         res.json({ ok: true, message: "Email envoyé." });
+
     } catch (e) {
-        console.error("Erreur envoi email :", e);
+        console.error("Erreur envoi email Resend :", e);
         res.status(500).json({ ok: false, error: e.message });
     }
 });
 
 
+
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
 
 
 const PORT = process.env.PORT || 3000;
