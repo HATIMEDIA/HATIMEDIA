@@ -23,12 +23,24 @@
         .btn { display: inline-block; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; cursor: pointer; border: 0; font-size: 14px; }
         .btn-primary { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
         .btn-email { background: #38bdf8; color: #0a0e1a; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; border: 0; font-size: 13px; }
+        .btn-reply { background: #4ade80; color: #0a0e1a; padding: 5px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; border: 0; font-size: 12px; margin-left: 8px; }
+        .btn-reply:hover { background: #38bdf8; }
         .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 12px; }
         .contact-item { background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
         .email-item { background: #0a0e1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #1f2937; }
-        .email-item .from { color: #4ade80; font-weight: bold; font-size: 13px; }
+        .email-item .from { color: #4ade80; font-weight: bold; font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
         .email-item .subject { color: #e0e6ed; font-weight: 600; margin: 5px 0; }
         .email-item .preview { color: #94a3b8; font-size: 13px; line-height: 1.4; }
+        /* MODAL RÉPONSE */
+        .reply-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 10000; align-items: center; justify-content: center; padding: 20px; }
+        .reply-modal.open { display: flex; }
+        .reply-box { background: #111827; padding: 30px; border-radius: 20px; width: 100%; max-width: 600px; border: 1px solid #1f2937; position: relative; }
+        .reply-box h2 { color: #4ade80; margin-bottom: 15px; }
+        .reply-box .close { position: absolute; top: 15px; right: 15px; background: none; border: 0; color: #94a3b8; font-size: 24px; cursor: pointer; }
+        .reply-box label { display: block; margin-bottom: 5px; color: #94a3b8; font-size: 12px; }
+        .reply-box input, .reply-box textarea { width: 100%; padding: 10px; margin-bottom: 15px; background: #0a0e1a; border: 1px solid #334155; border-radius: 8px; color: white; font-family: inherit; font-size: 14px; }
+        .reply-box textarea { min-height: 150px; resize: vertical; }
+        .reply-box .send-btn { width: 100%; padding: 14px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; border: 0; border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         @media (max-width: 768px) {
             body { padding: 20px 15px; }
@@ -67,7 +79,7 @@
 
         <div class="card">
             <h2>📧 Mes derniers emails</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus dans votre boîte.</p>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus dans votre boîte. Cliquez sur « Répondre » pour répondre avec l'IA.</p>
             <button class="btn-email" onclick="chargerEmails()">📧 Lire mes emails</button>
             <div id="emailsList" style="margin-top: 15px; color: #94a3b8; font-size: 14px;"></div>
         </div>
@@ -103,6 +115,21 @@
         <div class="footer">&copy; 2026 HATIMEDIA. Tous droits réservés.</div>
     </div>
 
+    <!-- MODAL RÉPONSE EMAIL -->
+    <div class="reply-modal" id="replyModal">
+        <div class="reply-box">
+            <button class="close" onclick="fermerReponse()">✕</button>
+            <h2>✉️ Répondre à l'email</h2>
+            <label>À</label>
+            <input type="email" id="replyTo" readonly>
+            <label>Sujet</label>
+            <input type="text" id="replySubject">
+            <label>Message</label>
+            <textarea id="replyBody" placeholder="Votre réponse..."></textarea>
+            <button class="send-btn" onclick="envoyerReponse()">📤 Envoyer la réponse</button>
+        </div>
+    </div>
+
     <script>
         var urlParams = new URLSearchParams(window.location.search);
         var slug = urlParams.get('slug') || 'hatimedia';
@@ -113,7 +140,8 @@
 
         function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
 
-        // ===== LECTURE DES EMAILS =====
+        var emailsCache = [];
+
         async function chargerEmails() {
             var container = document.getElementById("emailsList");
             container.innerHTML = "⏳ Lecture des emails en cours...";
@@ -121,17 +149,54 @@
                 var r = await fetch("/api/client/" + slug + "/emails?limit=5");
                 var data = await r.json();
                 if (data.ok && data.emails && data.emails.length > 0) {
-                    container.innerHTML = data.emails.map(function(e) {
-                        return '<div class="email-item"><div class="from">📧 ' + e.from + '</div><div class="subject">' + e.subject + '</div><div class="preview">' + e.body + '...</div></div>';
+                    emailsCache = data.emails;
+                    container.innerHTML = data.emails.map(function(e, i) {
+                        return '<div class="email-item">' +
+                            '<div class="from">📧 ' + e.from + '<button class="btn-reply" onclick="ouvrirReponse(' + i + ')">✉️ Répondre</button></div>' +
+                            '<div class="subject">' + e.subject + '</div>' +
+                            '<div class="preview">' + e.body + '...</div>' +
+                            '</div>';
                     }).join("");
                 } else if (data.ok && data.emails.length === 0) {
                     container.innerHTML = "Aucun email trouvé.";
                 } else {
                     container.innerHTML = "❌ " + (data.error || "Erreur de lecture.");
                 }
-            } catch (e) {
-                container.innerHTML = "❌ Erreur de connexion.";
-            }
+            } catch (e) { container.innerHTML = "❌ Erreur de connexion."; }
+        }
+
+        function ouvrirReponse(index) {
+            var email = emailsCache[index];
+            if (!email) return;
+            document.getElementById("replyTo").value = email.fromEmail || "";
+            document.getElementById("replySubject").value = "Re: " + (email.subject || "");
+            document.getElementById("replyBody").value = "";
+            document.getElementById("replyModal").classList.add("open");
+        }
+
+        function fermerReponse() {
+            document.getElementById("replyModal").classList.remove("open");
+        }
+
+        async function envoyerReponse() {
+            var to = document.getElementById("replyTo").value.trim();
+            var subject = document.getElementById("replySubject").value.trim();
+            var body = document.getElementById("replyBody").value.trim();
+            if (!body) return alert("Le message est vide.");
+            try {
+                var r = await fetch("/api/client/" + slug + "/emails/reply", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ to: to, subject: subject, body: body })
+                });
+                var data = await r.json();
+                if (data.ok) {
+                    alert("✅ Email envoyé !");
+                    fermerReponse();
+                } else {
+                    alert("❌ Erreur : " + data.error);
+                }
+            } catch (e) { alert("❌ Connexion impossible."); }
         }
 
         fetch("/api/client/" + slug + "/recent-messages")
