@@ -1155,8 +1155,10 @@ function lireDerniersEmails(email, limit) {
                                 if (err) return;
                                 emails.push({
                                     from: parsed.from?.text || "Inconnu",
+                                    fromEmail: parsed.from?.value?.[0]?.address || "",
                                     subject: parsed.subject || "(Sans sujet)",
                                     date: parsed.date || null,
+                                    messageId: parsed.messageId || null,
                                     body: (parsed.text || "").substring(0, 500)
                                 });
                             });
@@ -1177,6 +1179,50 @@ function lireDerniersEmails(email, limit) {
     });
 }
 
+// ========================================
+// RÉPONDRE À UN EMAIL
+// ========================================
+app.post("/api/client/:slug/emails/reply", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        const { to, subject, body, inReplyTo } = req.body;
+        if (!to || !body) return res.status(400).json({ ok: false, error: "Destinataire ou message manquant." });
+
+        const clientResult = await pool.query("SELECT email, name FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        const fromEmail = clientResult.rows[0].email;
+        if (!fromEmail) return res.status(400).json({ ok: false, error: "Ce client n'a pas d'email configuré." });
+
+        const nodemailer = require("nodemailer");
+        const transporter = nodemailer.createTransport({
+            host: "smtp.gmail.com",
+            port: 465,
+            secure: true,
+            auth: {
+                user: fromEmail,
+                pass: process.env.GMAIL_APP_PASSWORD
+            }
+        });
+
+        const mailOptions = {
+            from: fromEmail,
+            to: to,
+            subject: subject || "Réponse",
+            text: body
+        };
+        if (inReplyTo) {
+            mailOptions.inReplyTo = inReplyTo;
+            mailOptions.references = [inReplyTo];
+        }
+
+        await transporter.sendMail(mailOptions);
+        console.log(`✅ Email envoyé à ${to} depuis ${fromEmail}`);
+        res.json({ ok: true, message: "Email envoyé." });
+    } catch (e) {
+        console.error("Erreur envoi email :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 
 
 
