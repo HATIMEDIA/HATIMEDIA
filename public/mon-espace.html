@@ -3,9 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <title>Mon Espace — HATIMEDIA AI</title>
-    
+    <title>Mon Espace — HATIMEDIA</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0a0e1a; color: #e0e6ed; padding: 40px 20px; }
@@ -13,25 +11,26 @@
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #1f2937; }
         .header h1 { font-size: 28px; background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .logout { color: #f87171; text-decoration: none; font-weight: bold; }
-        
         .card { background: #111827; border: 1px solid #1f2937; border-radius: 20px; padding: 30px; margin-bottom: 20px; }
         .card h2 { font-size: 20px; margin-bottom: 20px; color: #38bdf8; }
-        
         .plan-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 20px; }
         .plan-free { background: #334155; color: #cbd5e1; }
         .plan-premium { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
-        
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
         .stat-box { background: #0a0e1a; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; text-align: center; }
         .stat-box .num { font-size: 28px; font-weight: bold; color: #4ade80; }
         .stat-box .lbl { font-size: 12px; color: #64748b; margin-top: 5px; }
-        
         .btn { display: inline-block; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; cursor: pointer; border: 0; font-size: 14px; }
         .btn-primary { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
-        
+        .btn-email { background: #38bdf8; color: #0a0e1a; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; border: 0; font-size: 13px; }
         .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 12px; }
-        
-        @media (max-width: 768px) { 
+        .contact-item { background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+        .email-item { background: #0a0e1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #1f2937; }
+        .email-item .from { color: #4ade80; font-weight: bold; font-size: 13px; }
+        .email-item .subject { color: #e0e6ed; font-weight: 600; margin: 5px 0; }
+        .email-item .preview { color: #94a3b8; font-size: 13px; line-height: 1.4; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        @media (max-width: 768px) {
             body { padding: 20px 15px; }
             .header { flex-direction: column; gap: 15px; text-align: center; }
             .header h1 { font-size: 24px; }
@@ -40,13 +39,6 @@
             .card h2 { font-size: 18px; }
             .stat-box .num { font-size: 24px; }
             .btn { width: 100%; text-align: center; }
-        }
-
-        /* Animation du micro */
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
     </style>
 </head>
@@ -67,19 +59,17 @@
         <div class="card">
             <h2>📊 Mes Statistiques</h2>
             <div class="stats-grid">
-                <div class="stat-box">
-                    <div class="num" id="statConv">0</div>
-                    <div class="lbl">Conversations</div>
-                </div>
-                <div class="stat-box">
-                    <div class="num" id="statMsg">0</div>
-                    <div class="lbl">Messages</div>
-                </div>
-                <div class="stat-box">
-                    <div class="num" id="statUsers">0</div>
-                    <div class="lbl">Utilisateurs</div>
-                </div>
+                <div class="stat-box"><div class="num" id="statConv">0</div><div class="lbl">Conversations</div></div>
+                <div class="stat-box"><div class="num" id="statMsg">0</div><div class="lbl">Messages</div></div>
+                <div class="stat-box"><div class="num" id="statUsers">0</div><div class="lbl">Utilisateurs</div></div>
             </div>
+        </div>
+
+        <div class="card">
+            <h2>📧 Mes derniers emails</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus dans votre boîte.</p>
+            <button class="btn-email" onclick="chargerEmails()">📧 Lire mes emails</button>
+            <div id="emailsList" style="margin-top: 15px; color: #94a3b8; font-size: 14px;"></div>
         </div>
 
         <div class="card">
@@ -93,22 +83,16 @@
             <div id="recentMessages" style="color: #94a3b8; font-size: 14px;">Chargement des messages...</div>
         </div>
 
-                <!-- NOUVELLE CARTE : RÉPERTOIRE DE CONTACTS -->
         <div class="card">
             <h2>👥 Mon Répertoire (Contacts)</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les personnes qui ont discuté avec votre assistant.</p>
             <div id="contactsList" style="color: #94a3b8; font-size: 14px;">Chargement des contacts...</div>
         </div>
 
-        <!-- NOUVELLE CARTE : ASSISTANT CRM VOCAL & TEXTE -->
         <div class="card">
             <h2>🤖 Demandez à votre Assistant CRM</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question écrite ou utilisez le micro 🎤 pour dicter une note.</p>
-            
-            <div id="chat-history" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;">
-                <!-- Les messages s'afficheront ici -->
-            </div>
-            
+            <div id="chat-history" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;"></div>
             <div style="display: flex; gap: 10px;">
                 <input type="text" id="crm-input" placeholder="Votre question..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
                 <button id="mic-btn" onclick="toggleRecording()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: #334155; color: white; font-weight: bold; cursor: pointer; font-size: 18px;">🎤</button>
@@ -116,191 +100,119 @@
             </div>
         </div>
 
-        <div class="footer">
-            &copy; 2026 HATIMEDIA. Tous droits réservés.
-        </div>
+        <div class="footer">&copy; 2026 HATIMEDIA. Tous droits réservés.</div>
     </div>
 
     <script>
         var urlParams = new URLSearchParams(window.location.search);
         var slug = urlParams.get('slug') || 'hatimedia';
-
         document.getElementById("lienChat").innerText = "https://hatimedia.onrender.com/c/" + slug;
         document.getElementById("statConv").innerText = "12";
         document.getElementById("statMsg").innerText = "45";
         document.getElementById("statUsers").innerText = "8";
 
-        function passerPremium() {
-            alert("Fonctionnalité Premium bientôt disponible ! Contactez-nous pour y accéder.");
+        function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
+
+        // ===== LECTURE DES EMAILS =====
+        async function chargerEmails() {
+            var container = document.getElementById("emailsList");
+            container.innerHTML = "⏳ Lecture des emails en cours...";
+            try {
+                var r = await fetch("/api/client/" + slug + "/emails?limit=5");
+                var data = await r.json();
+                if (data.ok && data.emails && data.emails.length > 0) {
+                    container.innerHTML = data.emails.map(function(e) {
+                        return '<div class="email-item"><div class="from">📧 ' + e.from + '</div><div class="subject">' + e.subject + '</div><div class="preview">' + e.body + '...</div></div>';
+                    }).join("");
+                } else if (data.ok && data.emails.length === 0) {
+                    container.innerHTML = "Aucun email trouvé.";
+                } else {
+                    container.innerHTML = "❌ " + (data.error || "Erreur de lecture.");
+                }
+            } catch (e) {
+                container.innerHTML = "❌ Erreur de connexion.";
+            }
         }
 
-        // --- CHARGER LES DERNIERS MESSAGES ---
         fetch("/api/client/" + slug + "/recent-messages")
             .then(r => r.json())
             .then(data => {
                 var container = document.getElementById("recentMessages");
                 if (data.ok && data.messages.length > 0) {
-                    container.innerHTML = data.messages.map(m => `
-                        <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937;">
-                            <strong style="color: ${m.role === 'user' ? '#4ade80' : '#38bdf8'};">${m.role === 'user' ? 'Client' : 'IA'} :</strong> ${m.content.substring(0, 100)}...
-                        </div>
-                    `).join("");
-                } else {
-                    container.innerHTML = "Aucun message pour le moment.";
-                }
+                    container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
+                } else { container.innerHTML = "Aucun message pour le moment."; }
             });
 
-                // --- CHARGER LE RÉPERTOIRE DE CONTACTS ---
         fetch("/api/client/" + slug + "/contacts")
             .then(r => r.json())
             .then(data => {
                 var container = document.getElementById("contactsList");
                 if (data.ok && data.contacts.length > 0) {
                     container.innerHTML = data.contacts.map(c => {
-                        // ⬇️ LA CORRECTION EST ICI ⬇️
                         let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
-                        
-                        return `
-                        <div style="background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center;">
-                            <div>
-                                <div style="color: #e0e6ed; font-weight: bold;">${nomAffiche}</div>
-                                <div style="font-size: 11px; color: #64748b;">Vu le ${new Date(c.last_interaction).toLocaleString('fr-FR')}</div>
-                            </div>
-                            <div style="background: #1e293b; color: #4ade80; padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold;">
-                                ${c.nb_messages} msg
-                            </div>
-                        </div>
-                        `;
+                        return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
                     }).join("");
-                } else {
-                    container.innerHTML = "Aucun contact pour le moment.";
-                }
+                } else { container.innerHTML = "Aucun contact pour le moment."; }
             });
-        // --- ASSISTANT CRM (TEXTE) ---
+
         async function askCRM() {
             var input = document.getElementById("crm-input");
             var question = input.value.trim();
             if (!question) return;
-
             var history = document.getElementById("chat-history");
-
-            history.innerHTML += `<div style="align-self: flex-end; background: #1e293b; padding: 10px 15px; border-radius: 12px; border-bottom-right-radius: 2px; color: #e0e6ed; max-width: 80%;">${question}</div>`;
+            history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;max-width:80%;">' + question + '</div>';
             input.value = "";
-            history.scrollTop = history.scrollHeight;
-
             var loadingId = "loading-" + Date.now();
-            history.innerHTML += `<div id="${loadingId}" style="align-self: flex-start; background: #111827; padding: 10px 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #94a3b8;">🤖 L'assistant réfléchit...</div>`;
-            history.scrollTop = history.scrollHeight;
-
+            history.innerHTML += '<div id="' + loadingId + '" style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#94a3b8;">🤖 L\'assistant réfléchit...</div>';
             try {
-                var r = await fetch("/api/client/" + slug + "/crm-ask", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ question: question })
-                });
+                var r = await fetch("/api/client/" + slug + "/crm-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
                 var data = await r.json();
-                
                 document.getElementById(loadingId).remove();
-
-                if (data.ok) {
-                    history.innerHTML += `<div style="align-self: flex-start; background: #111827; padding: 10px 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #e0e6ed; border: 1px solid #1f2937; max-width: 85%;">${data.reply}</div>`;
-                } else {
-                    history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur : ${data.error}</div>`;
-                }
-            } catch(e) {
-                document.getElementById(loadingId).remove();
-                history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Connexion impossible.</div>`;
-            }
+                if (data.ok) { history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;max-width:85%;">' + data.reply + '</div>'; }
+                else { history.innerHTML += '<div style="color:#f87171;font-size:12px;">Erreur : ' + data.error + '</div>'; }
+            } catch(e) { document.getElementById(loadingId).remove(); history.innerHTML += '<div style="color:#f87171;font-size:12px;">Connexion impossible.</div>'; }
             history.scrollTop = history.scrollHeight;
         }
 
-        document.getElementById("crm-input")?.addEventListener("keypress", function(e) {
-            if (e.key === "Enter") askCRM();
-        });
+        document.getElementById("crm-input")?.addEventListener("keypress", function(e) { if (e.key === "Enter") askCRM(); });
 
-               // --- ASSISTANT CRM (VOCAL) ---
-        let mediaRecorder;
-        let audioChunks = [];
-        let isRecording = false;
-
+        let mediaRecorder, audioChunks = [], isRecording = false;
         async function toggleRecording() {
             const micBtn = document.getElementById("mic-btn");
             const history = document.getElementById("chat-history");
-
             if (!isRecording) {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    
-                    // Détection du format supporté par le navigateur
                     let mimeType = 'audio/webm';
-                    if (!MediaRecorder.isTypeSupported(mimeType)) {
-                        mimeType = 'audio/mp4'; // Pour Safari / iOS
-                    }
-                    
+                    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'audio/mp4';
                     mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
-                    
-                    mediaRecorder.ondataavailable = event => {
-                        if (event.data.size > 0) {
-                            audioChunks.push(event.data);
-                        }
-                    };
-
+                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
                     mediaRecorder.onstop = async () => {
-                        if (audioChunks.length === 0) {
-                            alert("Aucun son n'a été capté. Vérifiez votre micro.");
-                            return;
-                        }
-
                         const audioBlob = new Blob(audioChunks, { type: mimeType });
                         audioChunks = [];
-                        
-                        micBtn.innerHTML = "🎤";
-                        micBtn.style.background = "#334155";
-                        history.innerHTML += `<div id="audio-loading" style="align-self: flex-end; color: #94a3b8; font-size: 12px;">🎙️ Analyse de la note vocale...</div>`;
-
+                        micBtn.innerHTML = "🎤"; micBtn.style.background = "#334155";
                         const formData = new FormData();
-                        // On donne la bonne extension selon le format (mp4 ou webm)
                         const ext = mimeType.includes("mp4") ? "mp4" : "webm";
-                        formData.append("audio", audioBlob, `note.${ext}`);
-
+                        formData.append("audio", audioBlob, "note." + ext);
                         try {
-                            const r = await fetch("/api/client/" + slug + "/crm-voice", {
-                                method: "POST",
-                                body: formData
-                            });
+                            const r = await fetch("/api/client/" + slug + "/crm-voice", { method: "POST", body: formData });
                             const data = await r.json();
-                            document.getElementById("audio-loading").remove();
-
                             if (data.ok) {
-                                history.innerHTML += `<div style="align-self: flex-end; background: #1e293b; padding: 10px 15px; border-radius: 12px; color: #e0e6ed; font-style: italic; font-size: 13px; margin-bottom: 5px;">🎙️ "${data.transcription}"</div>`;
-                                history.innerHTML += `<div style="align-self: flex-start; background: #111827; padding: 15px; border-radius: 12px; border-bottom-left-radius: 2px; color: #e0e6ed; border: 1px solid #1f2937; white-space: pre-wrap;">${data.report}</div>`;
-                                // On lit la réponse à voix haute
-                                lireTexte(data.report);
-                            } else {
-                                history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur : ${data.error}</div>`;
+                                history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;font-style:italic;font-size:13px;">🎙️ "' + data.transcription + '"</div>';
+                                history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;white-space:pre-wrap;">' + data.report + '</div>';
                             }
-                        } catch(e) {
-                            document.getElementById("audio-loading").remove();
-                            history.innerHTML += `<div style="color: #f87171; font-size: 12px;">Erreur de connexion.</div>`;
-                        }
+                        } catch(e) {}
                         history.scrollTop = history.scrollHeight;
                     };
-
                     mediaRecorder.start();
                     isRecording = true;
-                    micBtn.innerHTML = "⏹️";
-                    micBtn.style.background = "#ef4444";
-                    micBtn.style.animation = "pulse 1.5s infinite";
-                } catch (err) {
-                    alert("Impossible d'accéder au micro. Vérifiez les permissions de votre navigateur.");
-                }
+                    micBtn.innerHTML = "⏹️"; micBtn.style.background = "#ef4444"; micBtn.style.animation = "pulse 1.5s infinite";
+                } catch (err) { alert("Micro inaccessible."); }
             } else {
                 mediaRecorder.stop();
-                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
                 isRecording = false;
-                micBtn.innerHTML = "🎤";
-                micBtn.style.background = "#334155";
-                micBtn.style.animation = "none";
+                micBtn.innerHTML = "🎤"; micBtn.style.background = "#334155"; micBtn.style.animation = "none";
             }
         }
     </script>
