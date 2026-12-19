@@ -1152,60 +1152,7 @@ function getImapConfig(email) {
     }
 }
 
-function lireDerniersEmails(email, limit) {
-    return new Promise((resolve, reject) => {
-        const config = getImapConfig(email);
-        const imap = new Imap({
-            user: email,
-            password: process.env.GMAIL_APP_PASSWORD,
-            host: config.host,
-            port: config.port,
-            tls: config.tls,
-            tlsOptions: { rejectUnauthorized: false }
-        });
-
-        const emails = [];
-
-        imap.once("ready", () => {
-            imap.openBox("INBOX", true, (err) => {
-                if (err) { imap.end(); return reject(err); }
-
-                imap.search(["ALL"], (err, results) => {
-                    if (err) { imap.end(); return reject(err); }
-                    if (!results || results.length === 0) { imap.end(); return resolve([]); }
-
-                    const recents = results.slice(-limit);
-                    const fetch = imap.fetch(recents, { bodies: "" });
-
-                    fetch.on("message", (msg) => {
-                        msg.on("body", (stream) => {
-                            simpleParser(stream, (err, parsed) => {
-                                if (err) return;
-                                emails.push({
-                                    from: parsed.from?.text || "Inconnu",
-                                    fromEmail: parsed.from?.value?.[0]?.address || "",
-                                    subject: parsed.subject || "(Sans sujet)",
-                                    date: parsed.date || null,
-                                    messageId: parsed.messageId || null,
-                                    body: (parsed.text || "").substring(0, 500)
-                                });
-                            });
-                        });
-                    });
-
-                    fetch.once("end", () => {
-                        imap.end();
-                        emails.sort((a, b) => new Date(b.date) - new Date(a.date));
-                        resolve(emails);
-                    });
-                });
-            });
-        });
-
-        imap.once("error", (err) => reject(err));
-        imap.connect();
-    });
-}
+function lireDerniersEmails(email, limit)
 
 // ========================================
 // RÉPONDRE À UN EMAIL (via Resend)
