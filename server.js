@@ -1271,7 +1271,6 @@ app.post("/api/client/:slug/quote", uploadAudio.single("audio"), async (req, res
         const slug = req.params.slug;
         let texte = (req.body.text || "").trim();
 
-        // Si un audio est envoyé, on le transcrit
         if (req.file) {
             const audioFile = new File([req.file.buffer], req.file.originalname || "audio.webm", { type: req.file.mimetype });
             const transcription = await client.audio.transcriptions.create({
@@ -1288,6 +1287,9 @@ app.post("/api/client/:slug/quote", uploadAudio.single("audio"), async (req, res
         if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
         const clientName = clientResult.rows[0].name;
 
+        // ✅ Date du jour réelle (fuseau Europe/Paris)
+        const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+
         const response = await client.responses.create({
             model: "gpt-4o",
             instructions: `Tu es l'assistant de "${clientName}". Le patron vient de dicter une demande.
@@ -1296,13 +1298,14 @@ Réponds UNIQUEMENT en JSON valide, sans texte autour, au format exact :
 {
   "type": "devis" ou "commande" ou "note",
   "client": "nom du client mentionné ou null",
-  "date": "date du jour (YYYY-MM-DD)",
+  "date": "${today}",
   "items": [
     {"description": "...", "quantite": "...", "prix_unitaire": "...", "total": "..."}
   ],
   "total_general": "somme si les prix sont donnés, sinon null",
   "notes": "remarques éventuelles ou null"
 }
+La date est obligatoirement "${today}".
 Si les prix ne sont pas mentionnés, laisse "prix_unitaire" et "total" vides et "total_general" à null.
 Ne mets aucun caractère en dehors du JSON.`,
             input: texte
@@ -1315,6 +1318,9 @@ Ne mets aucun caractère en dehors du JSON.`,
         } catch (e) {
             return res.status(500).json({ ok: false, error: "L'IA n'a pas renvoyé un JSON valide." });
         }
+
+        // ✅ Sécurité : on force la date du jour si l'IA s'est trompée
+        quote.date = today;
 
         res.json({ ok: true, quote: quote, transcription: texte });
 
