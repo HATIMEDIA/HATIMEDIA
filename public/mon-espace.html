@@ -31,7 +31,6 @@
         .email-item .from { color: #4ade80; font-weight: bold; font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
         .email-item .subject { color: #e0e6ed; font-weight: 600; margin: 5px 0; }
         .email-item .preview { color: #94a3b8; font-size: 13px; line-height: 1.4; }
-        /* MODAL RÉPONSE */
         .reply-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 10000; align-items: center; justify-content: center; padding: 20px; }
         .reply-modal.open { display: flex; }
         .reply-box { background: #111827; padding: 30px; border-radius: 20px; width: 100%; max-width: 600px; border: 1px solid #1f2937; position: relative; }
@@ -41,6 +40,15 @@
         .reply-box input, .reply-box textarea { width: 100%; padding: 10px; margin-bottom: 15px; background: #0a0e1a; border: 1px solid #334155; border-radius: 8px; color: white; font-family: inherit; font-size: 14px; }
         .reply-box textarea { min-height: 150px; resize: vertical; }
         .reply-box .send-btn { width: 100%; padding: 14px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; border: 0; border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer; }
+        /* NOUVEAU : DEVIS */
+        #quoteInput { width: 100%; min-height: 80px; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0a0e1a; color: white; font-family: inherit; font-size: 14px; resize: vertical; margin-bottom: 12px; }
+        .quote-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        .quote-btn { padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; border: 0; font-size: 13px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
+        .quote-btn-mic { padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; border: 0; font-size: 13px; background: #334155; color: white; }
+        .quote-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        .quote-table th { text-align: left; padding: 8px; border-bottom: 1px solid #334155; color: #94a3b8; font-weight: 600; }
+        .quote-table td { padding: 8px; border-bottom: 1px solid #1f2937; }
+        .quote-total { margin-top: 15px; font-size: 18px; color: #4ade80; font-weight: bold; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         @media (max-width: 768px) {
             body { padding: 20px 15px; }
@@ -78,8 +86,19 @@
         </div>
 
         <div class="card">
+            <h2>📝 Créer un devis / une commande</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Dictez ou tapez votre demande (ex : « 3 pizzas margherita, 2 lasagnes, pour M. Dupont »). L'IA structure le document.</p>
+            <textarea id="quoteInput" placeholder="Votre demande..."></textarea>
+            <div class="quote-actions">
+                <button class="quote-btn" onclick="genererDevis()">📝 Générer le document</button>
+                <button class="quote-btn-mic" id="quoteMicBtn" onclick="toggleQuoteMic()">🎤 Dicter</button>
+            </div>
+            <div id="quoteResult"></div>
+        </div>
+
+        <div class="card">
             <h2>📧 Mes derniers emails</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus dans votre boîte. Cliquez sur « Répondre » pour répondre avec l'IA.</p>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus dans votre boîte. Cliquez sur « Répondre » pour répondre.</p>
             <button class="btn-email" onclick="chargerEmails()">📧 Lire mes emails</button>
             <div id="emailsList" style="margin-top: 15px; color: #94a3b8; font-size: 14px;"></div>
         </div>
@@ -115,7 +134,6 @@
         <div class="footer">&copy; 2026 HATIMEDIA. Tous droits réservés.</div>
     </div>
 
-    <!-- MODAL RÉPONSE EMAIL -->
     <div class="reply-modal" id="replyModal">
         <div class="reply-box">
             <button class="close" onclick="fermerReponse()">✕</button>
@@ -137,11 +155,125 @@
         document.getElementById("statConv").innerText = "12";
         document.getElementById("statMsg").innerText = "45";
         document.getElementById("statUsers").innerText = "8";
-
         function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
 
-        var emailsCache = [];
+        // ===== DEVIS =====
+        var currentQuote = null;
 
+        async function genererDevis() {
+            var text = document.getElementById("quoteInput").value.trim();
+            if (!text) return alert("Tapez ou dictez une demande.");
+            var result = document.getElementById("quoteResult");
+            result.innerHTML = "⏳ Génération en cours...";
+            try {
+                var r = await fetch("/api/client/" + slug + "/quote", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text })
+                });
+                var data = await r.json();
+                if (!data.ok) { result.innerHTML = "❌ " + data.error; return; }
+                afficherDevis(data.quote);
+            } catch (e) { result.innerHTML = "❌ Erreur de connexion."; }
+        }
+
+        function afficherDevis(quote) {
+            currentQuote = quote;
+            var html = '<div style="background:#0a0e1a; padding:20px; border-radius:12px; border:1px solid #1f2937;">';
+            html += '<h3 style="color:#4ade80; margin-bottom:15px;">' + (quote.type || "Devis").toUpperCase() + '</h3>';
+            if (quote.client) html += '<p><strong>Client :</strong> ' + quote.client + '</p>';
+            html += '<p><strong>Date :</strong> ' + (quote.date || new Date().toLocaleDateString('fr-FR')) + '</p>';
+            if (quote.items && quote.items.length > 0) {
+                html += '<table class="quote-table"><tr><th>Description</th><th>Qté</th><th>Prix unit.</th><th>Total</th></tr>';
+                quote.items.forEach(function(item) {
+                    html += '<tr><td>' + (item.description || "") + '</td><td>' + (item.quantite || "-") + '</td><td>' + (item.prix_unitaire || "-") + '</td><td>' + (item.total || "-") + '</td></tr>';
+                });
+                html += '</table>';
+            }
+            if (quote.total_general) html += '<p class="quote-total">Total : ' + quote.total_general + '</p>';
+            if (quote.notes) html += '<p style="margin-top:10px; color:#94a3b8;"><em>' + quote.notes + '</em></p>';
+            html += '<div style="margin-top:20px; display:flex; gap:10px;">';
+            html += '<button onclick="copierDevis()" style="background:#38bdf8; color:#0a0e1a; padding:10px 15px; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">📋 Copier</button>';
+            html += '<button onclick="telechargerDevis()" style="background:#4ade80; color:#0a0e1a; padding:10px 15px; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">⬇️ Télécharger</button>';
+            html += '</div></div>';
+            document.getElementById("quoteResult").innerHTML = html;
+        }
+
+        function copierDevis() {
+            if (!currentQuote) return;
+            var q = currentQuote;
+            var text = (q.type || "Devis").toUpperCase() + "\n";
+            if (q.client) text += "Client : " + q.client + "\n";
+            text += "Date : " + (q.date || new Date().toLocaleDateString('fr-FR')) + "\n\n";
+            if (q.items) q.items.forEach(function(i) { text += "- " + i.description + " | Qté: " + (i.quantite || "-") + " | " + (i.prix_unitaire || "-") + " | " + (i.total || "-") + "\n"; });
+            if (q.total_general) text += "\nTotal : " + q.total_general;
+            if (q.notes) text += "\nNotes : " + q.notes;
+            navigator.clipboard.writeText(text).then(function() { alert("✅ Copié !"); });
+        }
+
+        function telechargerDevis() {
+            if (!currentQuote) return;
+            var q = currentQuote;
+            var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + (q.type || "Devis") + '</title></head><body style="font-family:Arial; padding:30px;">';
+            html += '<h1>' + (q.type || "Devis").toUpperCase() + '</h1>';
+            if (q.client) html += '<p><strong>Client :</strong> ' + q.client + '</p>';
+            html += '<p><strong>Date :</strong> ' + (q.date || new Date().toLocaleDateString('fr-FR')) + '</p>';
+            if (q.items) {
+                html += '<table style="width:100%; border-collapse:collapse; margin-top:20px;"><tr><th style="border-bottom:1px solid #ccc; text-align:left; padding:8px;">Description</th><th style="border-bottom:1px solid #ccc;">Qté</th><th style="border-bottom:1px solid #ccc;">Prix</th><th style="border-bottom:1px solid #ccc;">Total</th></tr>';
+                q.items.forEach(function(i) { html += '<tr><td style="padding:8px;">' + i.description + '</td><td align="center">' + (i.quantite || "-") + '</td><td align="right">' + (i.prix_unitaire || "-") + '</td><td align="right">' + (i.total || "-") + '</td></tr>'; });
+                html += '</table>';
+            }
+            if (q.total_general) html += '<p style="margin-top:20px; font-size:18px;"><strong>Total : ' + q.total_general + '</strong></p>';
+            if (q.notes) html += '<p><em>' + q.notes + '</em></p>';
+            html += '</body></html>';
+            var blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "devis_" + (q.client || "client").replace(/\s+/g, "_") + "_" + new Date().toISOString().slice(0,10) + ".html";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        let quoteRecorder, quoteChunks = [], quoteRecording = false;
+        async function toggleQuoteMic() {
+            var btn = document.getElementById("quoteMicBtn");
+            if (!quoteRecording) {
+                try {
+                    var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    var mimeType = 'audio/webm';
+                    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'audio/mp4';
+                    quoteRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+                    quoteRecorder.ondataavailable = function(e) { if (e.data.size > 0) quoteChunks.push(e.data); };
+                    quoteRecorder.onstop = async function() {
+                        var blob = new Blob(quoteChunks, { type: mimeType });
+                        quoteChunks = [];
+                        btn.innerHTML = "🎤 Dicter"; btn.style.background = "#334155";
+                        var formData = new FormData();
+                        var ext = mimeType.includes("mp4") ? "mp4" : "webm";
+                        formData.append("audio", blob, "note." + ext);
+                        document.getElementById("quoteResult").innerHTML = "⏳ Transcription en cours...";
+                        try {
+                            var r = await fetch("/api/client/" + slug + "/quote", { method: "POST", body: formData });
+                            var data = await r.json();
+                            if (!data.ok) { document.getElementById("quoteResult").innerHTML = "❌ " + data.error; return; }
+                            document.getElementById("quoteInput").value = data.transcription || "";
+                            afficherDevis(data.quote);
+                        } catch (e) { document.getElementById("quoteResult").innerHTML = "❌ Erreur."; }
+                    };
+                    quoteRecorder.start();
+                    quoteRecording = true;
+                    btn.innerHTML = "⏹️ Arrêter"; btn.style.background = "#ef4444";
+                } catch (e) { alert("Micro inaccessible."); }
+            } else {
+                quoteRecorder.stop();
+                quoteRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
+                quoteRecording = false;
+            }
+        }
+
+        // ===== EMAILS =====
+        var emailsCache = [];
         async function chargerEmails() {
             var container = document.getElementById("emailsList");
             container.innerHTML = "⏳ Lecture des emails en cours...";
@@ -151,79 +283,53 @@
                 if (data.ok && data.emails && data.emails.length > 0) {
                     emailsCache = data.emails;
                     container.innerHTML = data.emails.map(function(e, i) {
-                        return '<div class="email-item">' +
-                            '<div class="from">📧 ' + e.from + '<button class="btn-reply" onclick="ouvrirReponse(' + i + ')">✉️ Répondre</button></div>' +
-                            '<div class="subject">' + e.subject + '</div>' +
-                            '<div class="preview">' + e.body + '...</div>' +
-                            '</div>';
+                        return '<div class="email-item"><div class="from">📧 ' + e.from + '<button class="btn-reply" onclick="ouvrirReponse(' + i + ')">✉️ Répondre</button></div><div class="subject">' + e.subject + '</div><div class="preview">' + e.body + '...</div></div>';
                     }).join("");
-                } else if (data.ok && data.emails.length === 0) {
-                    container.innerHTML = "Aucun email trouvé.";
-                } else {
-                    container.innerHTML = "❌ " + (data.error || "Erreur de lecture.");
-                }
+                } else if (data.ok && data.emails.length === 0) { container.innerHTML = "Aucun email trouvé."; }
+                else { container.innerHTML = "❌ " + (data.error || "Erreur de lecture."); }
             } catch (e) { container.innerHTML = "❌ Erreur de connexion."; }
         }
-
         function ouvrirReponse(index) {
-            var email = emailsCache[index];
-            if (!email) return;
+            var email = emailsCache[index]; if (!email) return;
             document.getElementById("replyTo").value = email.fromEmail || "";
             document.getElementById("replySubject").value = "Re: " + (email.subject || "");
             document.getElementById("replyBody").value = "";
             document.getElementById("replyModal").classList.add("open");
         }
-
-        function fermerReponse() {
-            document.getElementById("replyModal").classList.remove("open");
-        }
-
+        function fermerReponse() { document.getElementById("replyModal").classList.remove("open"); }
         async function envoyerReponse() {
             var to = document.getElementById("replyTo").value.trim();
             var subject = document.getElementById("replySubject").value.trim();
             var body = document.getElementById("replyBody").value.trim();
             if (!body) return alert("Le message est vide.");
             try {
-                var r = await fetch("/api/client/" + slug + "/emails/reply", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ to: to, subject: subject, body: body })
-                });
+                var r = await fetch("/api/client/" + slug + "/emails/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: to, subject: subject, body: body }) });
                 var data = await r.json();
-                if (data.ok) {
-                    alert("✅ Email envoyé !");
-                    fermerReponse();
-                } else {
-                    alert("❌ Erreur : " + data.error);
-                }
+                if (data.ok) { alert("✅ Email envoyé !"); fermerReponse(); }
+                else { alert("❌ Erreur : " + data.error); }
             } catch (e) { alert("❌ Connexion impossible."); }
         }
 
-        fetch("/api/client/" + slug + "/recent-messages")
-            .then(r => r.json())
-            .then(data => {
-                var container = document.getElementById("recentMessages");
-                if (data.ok && data.messages.length > 0) {
-                    container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
-                } else { container.innerHTML = "Aucun message pour le moment."; }
-            });
+        fetch("/api/client/" + slug + "/recent-messages").then(r => r.json()).then(data => {
+            var container = document.getElementById("recentMessages");
+            if (data.ok && data.messages.length > 0) {
+                container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
+            } else { container.innerHTML = "Aucun message pour le moment."; }
+        });
 
-        fetch("/api/client/" + slug + "/contacts")
-            .then(r => r.json())
-            .then(data => {
-                var container = document.getElementById("contactsList");
-                if (data.ok && data.contacts.length > 0) {
-                    container.innerHTML = data.contacts.map(c => {
-                        let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
-                        return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
-                    }).join("");
-                } else { container.innerHTML = "Aucun contact pour le moment."; }
-            });
+        fetch("/api/client/" + slug + "/contacts").then(r => r.json()).then(data => {
+            var container = document.getElementById("contactsList");
+            if (data.ok && data.contacts.length > 0) {
+                container.innerHTML = data.contacts.map(c => {
+                    let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
+                    return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
+                }).join("");
+            } else { container.innerHTML = "Aucun contact pour le moment."; }
+        });
 
         async function askCRM() {
             var input = document.getElementById("crm-input");
-            var question = input.value.trim();
-            if (!question) return;
+            var question = input.value.trim(); if (!question) return;
             var history = document.getElementById("chat-history");
             history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;max-width:80%;">' + question + '</div>';
             input.value = "";
@@ -238,7 +344,6 @@
             } catch(e) { document.getElementById(loadingId).remove(); history.innerHTML += '<div style="color:#f87171;font-size:12px;">Connexion impossible.</div>'; }
             history.scrollTop = history.scrollHeight;
         }
-
         document.getElementById("crm-input")?.addEventListener("keypress", function(e) { if (e.key === "Enter") askCRM(); });
 
         let mediaRecorder, audioChunks = [], isRecording = false;
