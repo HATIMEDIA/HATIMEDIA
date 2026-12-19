@@ -1263,7 +1263,65 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
     }
 });
 
+// ========================================
+// VOCAL → DEVIS / COMMANDE STRUCTURÉE
+// ========================================
+app.post("/api/client/:slug/quote", uploadAudio.single("audio"), async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        let texte = (req.body.text || "").trim();
 
+        // Si un audio est envoyé, on le transcrit
+        if (req.file) {
+            const audioFile = new File([req.file.buffer], req.file.originalname || "audio.webm", { type: req.file.mimetype });
+            const transcription = await client.audio.transcriptions.create({
+                file: audioFile,
+                model: "whisper-1",
+                language: "fr"
+            });
+            texte = transcription.text;
+        }
 
+        if (!texte) return res.status(400).json({ ok: false, error: "Aucun texte ou audio reçu." });
+
+        const clientResult = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        const clientName = clientResult.rows[0].name;
+
+        const response = await client.responses.create({
+            model: "gpt-4o",
+            instructions: `Tu es l'assistant de "${clientName}". Le patron vient de dicter une demande.
+Transforme cette demande en un document structuré (devis, commande ou note).
+Réponds UNIQUEMENT en JSON valide, sans texte autour, au format exact :
+{
+  "type": "devis" ou "commande" ou "note",
+  "client": "nom du client mentionné ou null",
+  "date": "date du jour (YYYY-MM-DD)",
+  "items": [
+    {"description": "...", "quantite": "...", "prix_unitaire": "...", "total": "..."}
+  ],
+  "total_general": "somme si les prix sont donnés, sinon null",
+  "notes": "remarques éventuelles ou null"
+}
+Si les prix ne sont pas mentionnés, laisse "prix_unitaire" et "total" vides et "total_general" à null.
+Ne mets aucun caractère en dehors du JSON.`,
+            input: texte
+        });
+
+        let quote;
+        try {
+            const raw = response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
+            quote = JSON.parse(raw);
+        } catch (e) {
+            return res.status(500).json({ ok: false, error: "L'IA n'a pas renvoyé un JSON valide." });
+        }
+
+        res.json({ ok: true, quote: quote, transcription: texte });
+
+    } catch (e) {
+        console.error("Erreur génération devis :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
