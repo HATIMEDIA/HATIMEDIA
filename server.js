@@ -887,31 +887,37 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         const clientInfo = clientResult.rows[0];
 
         const tools = [
-            { type: "function", name: "lire_emails", description: "Lit les N derniers emails. Retourne expéditeur, sujet, aperçu.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false }, strict: true },
-            { type: "function", name: "lire_contacts", description: "Liste les contacts (personnes ayant discuté avec l'assistant).", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false }, strict: true },
-            { type: "function", name: "proposer_devis", description: "Génère un devis ou commande structuré à partir d'une demande.", parameters: { type: "object", properties: { demande: { type: "string" } }, required: ["demande"], additionalProperties: false }, strict: true }
+            { type: "function", name: "lire_emails", description: "Lit les N derniers emails de la boîte du client.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
+            { type: "function", name: "lire_contacts", description: "Liste les contacts (personnes ayant discuté avec l'assistant).", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
+            { type: "function", name: "proposer_devis", description: "Génère un devis ou commande structuré à partir d'une demande.", parameters: { type: "object", properties: { demande: { type: "string" } }, required: ["demande"], additionalProperties: false } }
         ];
 
         async function executerOutil(name, args) {
-            if (name === "lire_emails") {
-                if (!clientInfo.email) return JSON.stringify({ error: "Aucun email configuré pour ce client." });
-                const emails = await lireDerniersEmails(clientInfo.email, Math.min(args.limit || 5, 5));
-                return JSON.stringify(emails);
+            try {
+                if (name === "lire_emails") {
+                    if (!clientInfo.email) return JSON.stringify({ error: "Aucun email configuré." });
+                    const emails = await lireDerniersEmails(clientInfo.email, Math.min(args.limit || 5, 5));
+                    console.log("📧 lire_emails →", emails.length, "emails");
+                    return JSON.stringify(emails);
+                }
+                if (name === "lire_contacts") {
+                    const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
+                    return JSON.stringify(result.rows);
+                }
+                if (name === "proposer_devis") {
+                    const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+                    const response = await client.responses.create({
+                        model: "gpt-4o",
+                        instructions: `Transforme en JSON : {"type":"devis|commande|note","client":"...|null","date":"${today}","items":[{"description":"...","quantite":"...","prix_unitaire":"...","total":"..."}],"total_general":"...|null","notes":"...|null"}. Aucun texte hors JSON.`,
+                        input: args.demande
+                    });
+                    return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
+                }
+                return "Outil inconnu.";
+            } catch (err) {
+                console.error("Erreur outil " + name + " :", err);
+                return JSON.stringify({ error: err.message });
             }
-            if (name === "lire_contacts") {
-                const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
-                return JSON.stringify(result.rows);
-            }
-            if (name === "proposer_devis") {
-                const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
-                const response = await client.responses.create({
-                    model: "gpt-4o",
-                    instructions: `Transforme en JSON de devis/commande : {"type":"devis|commande|note","client":"...|null","date":"${today}","items":[{"description":"...","quantite":"...","prix_unitaire":"...","total":"..."}],"total_general":"...|null","notes":"...|null"}. Aucun texte hors JSON.`,
-                    input: args.demande
-                });
-                return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
-            }
-            return "Outil inconnu.";
         }
 
         let inputMessages = [{ role: "user", content: question }];
@@ -922,13 +928,19 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
             iterations++;
             const response = await client.responses.create({
                 model: "gpt-4o",
-                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". Tu peux utiliser des outils (lire_emails, lire_contacts, proposer_devis). Utilise-les quand c'est utile, sinon réponds directement.`,
+                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". 
+Tu DOIS utiliser les outils quand la demande correspond :
+- "lis mes emails" / "mes derniers mails" → appelle lire_emails
+- "mes contacts" / "qui m'a écrit" → appelle lire_contacts
+- "devis" / "commande" / "prépare" → appelle proposer_devis
+Ne réponds JAMAIS "pas d'emails" ou "aucun contact" sans avoir appelé l'outil correspondant.`,
                 tools: tools,
                 tool_choice: "auto",
                 input: inputMessages
             });
             inputMessages.push(...response.output);
             const toolCalls = response.output.filter(item => item.type === "function_call");
+            console.log("🔧 Tool calls:", toolCalls.map(t => t.name));
             if (toolCalls.length === 0) { finalReply = response.output_text; break; }
             for (const call of toolCalls) {
                 const args = JSON.parse(call.arguments || "{}");
@@ -944,10 +956,6 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         res.status(500).json({ ok: false, error: e.message });
     }
 });
-
-
-
-// Configuration pour recevoir l'audio
 const uploadAudio = multer({ storage: multer.memoryStorage() });
 
 // Route pour la dictée vocale
