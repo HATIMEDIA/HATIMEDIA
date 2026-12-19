@@ -886,6 +886,8 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
         const clientInfo = clientResult.rows[0];
 
+        console.log("📬 Client email utilisé :", clientInfo.email);
+
         const tools = [
             { type: "function", name: "lire_emails", description: "Lit les N derniers emails de la boîte du client.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
             { type: "function", name: "lire_contacts", description: "Liste les contacts (personnes ayant discuté avec l'assistant).", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
@@ -902,6 +904,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                 }
                 if (name === "lire_contacts") {
                     const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
+                    console.log("👥 lire_contacts →", result.rows.length, "contacts");
                     return JSON.stringify(result.rows);
                 }
                 if (name === "proposer_devis") {
@@ -915,7 +918,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                 }
                 return "Outil inconnu.";
             } catch (err) {
-                console.error("Erreur outil " + name + " :", err);
+                console.error("❌ Erreur outil " + name + " :", err);
                 return JSON.stringify({ error: err.message });
             }
         }
@@ -924,18 +927,23 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         let finalReply = null;
         let iterations = 0;
 
+        const qLower = question.toLowerCase();
+        let toolChoice = "auto";
+        if (qLower.includes("email") || qLower.includes("mail") || qLower.includes("boîte") || qLower.includes("boite")) {
+            toolChoice = { type: "function", name: "lire_emails" };
+        } else if (qLower.includes("contact") || qLower.includes("qui m'a écrit") || qLower.includes("qui m'a ecrit")) {
+            toolChoice = { type: "function", name: "lire_contacts" };
+        } else if (qLower.includes("devis") || qLower.includes("commande")) {
+            toolChoice = { type: "function", name: "proposer_devis" };
+        }
+
         while (iterations < 5) {
             iterations++;
             const response = await client.responses.create({
                 model: "gpt-4o",
-                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". 
-Tu DOIS utiliser les outils quand la demande correspond :
-- "lis mes emails" / "mes derniers mails" → appelle lire_emails
-- "mes contacts" / "qui m'a écrit" → appelle lire_contacts
-- "devis" / "commande" / "prépare" → appelle proposer_devis
-Ne réponds JAMAIS "pas d'emails" ou "aucun contact" sans avoir appelé l'outil correspondant.`,
+                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". Tu DOIS utiliser les outils quand la demande correspond. Ne réponds jamais "aucun email" sans avoir appelé lire_emails.`,
                 tools: tools,
-                tool_choice: "auto",
+                tool_choice: toolChoice,
                 input: inputMessages
             });
             inputMessages.push(...response.output);
@@ -944,7 +952,9 @@ Ne réponds JAMAIS "pas d'emails" ou "aucun contact" sans avoir appelé l'outil 
             if (toolCalls.length === 0) { finalReply = response.output_text; break; }
             for (const call of toolCalls) {
                 const args = JSON.parse(call.arguments || "{}");
+                console.log("➡️ Arguments outil:", call.name, args);
                 const result = await executerOutil(call.name, args);
+                console.log("⬅️ Résultat outil:", call.name, String(result).substring(0, 300));
                 inputMessages.push({ type: "function_call_output", call_id: call.call_id, output: result });
             }
         }
