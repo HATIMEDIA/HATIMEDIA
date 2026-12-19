@@ -40,7 +40,6 @@
         .reply-box input, .reply-box textarea { width: 100%; padding: 10px; margin-bottom: 15px; background: #0a0e1a; border: 1px solid #334155; border-radius: 8px; color: white; font-family: inherit; font-size: 14px; }
         .reply-box textarea { min-height: 150px; resize: vertical; }
         .reply-box .send-btn { width: 100%; padding: 14px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; border: 0; border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer; }
-        /* NOUVEAU : DEVIS */
         #quoteInput { width: 100%; min-height: 80px; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0a0e1a; color: white; font-family: inherit; font-size: 14px; resize: vertical; margin-bottom: 12px; }
         .quote-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
         .quote-btn { padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; border: 0; font-size: 13px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
@@ -86,9 +85,19 @@
         </div>
 
         <div class="card">
+            <h2>🤖 Assistant CRM (Agent)</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question ou demandez une action. L'agent peut lire vos emails, lister vos contacts ou préparer un devis.</p>
+            <div id="chat-history" style="max-height: 400px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;"></div>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="crm-input" placeholder="Ex : Lis mes 3 derniers emails..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
+                <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>📝 Créer un devis / une commande</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Dictez ou tapez votre demande (ex : « 3 pizzas margherita, 2 lasagnes, pour M. Dupont »). L'IA structure le document.</p>
-            <textarea id="quoteInput" placeholder="Votre demande..."></textarea>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Dictez ou tapez votre demande. L'IA structure le document.</p>
+            <textarea id="quoteInput" placeholder="Ex : 3 pizzas margherita, 2 lasagnes, pour M. Dupont"></textarea>
             <div class="quote-actions">
                 <button class="quote-btn" onclick="genererDevis()">📝 Générer le document</button>
                 <button class="quote-btn-mic" id="quoteMicBtn" onclick="toggleQuoteMic()">🎤 Dicter</button>
@@ -98,14 +107,14 @@
 
         <div class="card">
             <h2>📧 Mes derniers emails</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus dans votre boîte. Cliquez sur « Répondre » pour répondre.</p>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les 5 derniers messages reçus. Cliquez sur « Répondre » pour répondre.</p>
             <button class="btn-email" onclick="chargerEmails()">📧 Lire mes emails</button>
             <div id="emailsList" style="margin-top: 15px; color: #94a3b8; font-size: 14px;"></div>
         </div>
 
         <div class="card">
             <h2>🔗 Mon Lien de Chat</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px;">Partagez ce lien avec vos clients pour qu'ils discutent avec votre assistant.</p>
+            <p style="color: #94a3b8; margin-bottom: 15px;">Partagez ce lien avec vos clients.</p>
             <div style="background: #0a0e1a; padding: 15px; border-radius: 8px; border: 1px solid #1f2937; font-family: monospace; color: #38bdf8; word-break: break-all;" id="lienChat">Chargement...</div>
         </div>
 
@@ -118,17 +127,6 @@
             <h2>👥 Mon Répertoire (Contacts)</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Les personnes qui ont discuté avec votre assistant.</p>
             <div id="contactsList" style="color: #94a3b8; font-size: 14px;">Chargement des contacts...</div>
-        </div>
-
-        <div class="card">
-            <h2>🤖 Demandez à votre Assistant CRM</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question écrite ou utilisez le micro 🎤 pour dicter une note.</p>
-            <div id="chat-history" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;"></div>
-            <div style="display: flex; gap: 10px;">
-                <input type="text" id="crm-input" placeholder="Votre question..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
-                <button id="mic-btn" onclick="toggleRecording()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: #334155; color: white; font-weight: bold; cursor: pointer; font-size: 18px;">🎤</button>
-                <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
-            </div>
         </div>
 
         <div class="footer">&copy; 2026 HATIMEDIA. Tous droits réservés.</div>
@@ -157,9 +155,39 @@
         document.getElementById("statUsers").innerText = "8";
         function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
 
+        // ===== ASSISTANT CRM AGENT =====
+        async function askCRM() {
+            var input = document.getElementById("crm-input");
+            var question = input.value.trim();
+            if (!question) return;
+            var history = document.getElementById("chat-history");
+            history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;max-width:80%;">' + question + '</div>';
+            input.value = "";
+            var loadingId = "loading-" + Date.now();
+            history.innerHTML += '<div id="' + loadingId + '" style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#94a3b8;">🤖 L\'agent réfléchit...</div>';
+            try {
+                var r = await fetch("/api/client/" + slug + "/crm-ask", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: question })
+                });
+                var data = await r.json();
+                document.getElementById(loadingId).remove();
+                if (data.ok) {
+                    history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;max-width:85%;white-space:pre-wrap;">' + data.reply + '</div>';
+                } else {
+                    history.innerHTML += '<div style="color:#f87171;font-size:12px;">Erreur : ' + data.error + '</div>';
+                }
+            } catch(e) {
+                document.getElementById(loadingId).remove();
+                history.innerHTML += '<div style="color:#f87171;font-size:12px;">Connexion impossible.</div>';
+            }
+            history.scrollTop = history.scrollHeight;
+        }
+        document.getElementById("crm-input")?.addEventListener("keypress", function(e) { if (e.key === "Enter") askCRM(); });
+
         // ===== DEVIS =====
         var currentQuote = null;
-
         async function genererDevis() {
             var text = document.getElementById("quoteInput").value.trim();
             if (!text) return alert("Tapez ou dictez une demande.");
@@ -176,7 +204,6 @@
                 afficherDevis(data.quote);
             } catch (e) { result.innerHTML = "❌ Erreur de connexion."; }
         }
-
         function afficherDevis(quote) {
             currentQuote = quote;
             var html = '<div style="background:#0a0e1a; padding:20px; border-radius:12px; border:1px solid #1f2937;">';
@@ -198,7 +225,6 @@
             html += '</div></div>';
             document.getElementById("quoteResult").innerHTML = html;
         }
-
         function copierDevis() {
             if (!currentQuote) return;
             var q = currentQuote;
@@ -210,7 +236,6 @@
             if (q.notes) text += "\nNotes : " + q.notes;
             navigator.clipboard.writeText(text).then(function() { alert("✅ Copié !"); });
         }
-
         function telechargerDevis() {
             if (!currentQuote) return;
             var q = currentQuote;
@@ -326,65 +351,6 @@
                 }).join("");
             } else { container.innerHTML = "Aucun contact pour le moment."; }
         });
-
-        async function askCRM() {
-            var input = document.getElementById("crm-input");
-            var question = input.value.trim(); if (!question) return;
-            var history = document.getElementById("chat-history");
-            history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;max-width:80%;">' + question + '</div>';
-            input.value = "";
-            var loadingId = "loading-" + Date.now();
-            history.innerHTML += '<div id="' + loadingId + '" style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#94a3b8;">🤖 L\'assistant réfléchit...</div>';
-            try {
-                var r = await fetch("/api/client/" + slug + "/crm-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
-                var data = await r.json();
-                document.getElementById(loadingId).remove();
-                if (data.ok) { history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;max-width:85%;">' + data.reply + '</div>'; }
-                else { history.innerHTML += '<div style="color:#f87171;font-size:12px;">Erreur : ' + data.error + '</div>'; }
-            } catch(e) { document.getElementById(loadingId).remove(); history.innerHTML += '<div style="color:#f87171;font-size:12px;">Connexion impossible.</div>'; }
-            history.scrollTop = history.scrollHeight;
-        }
-        document.getElementById("crm-input")?.addEventListener("keypress", function(e) { if (e.key === "Enter") askCRM(); });
-
-        let mediaRecorder, audioChunks = [], isRecording = false;
-        async function toggleRecording() {
-            const micBtn = document.getElementById("mic-btn");
-            const history = document.getElementById("chat-history");
-            if (!isRecording) {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    let mimeType = 'audio/webm';
-                    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'audio/mp4';
-                    mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
-                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-                    mediaRecorder.onstop = async () => {
-                        const audioBlob = new Blob(audioChunks, { type: mimeType });
-                        audioChunks = [];
-                        micBtn.innerHTML = "🎤"; micBtn.style.background = "#334155";
-                        const formData = new FormData();
-                        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
-                        formData.append("audio", audioBlob, "note." + ext);
-                        try {
-                            const r = await fetch("/api/client/" + slug + "/crm-voice", { method: "POST", body: formData });
-                            const data = await r.json();
-                            if (data.ok) {
-                                history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;font-style:italic;font-size:13px;">🎙️ "' + data.transcription + '"</div>';
-                                history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;white-space:pre-wrap;">' + data.report + '</div>';
-                            }
-                        } catch(e) {}
-                        history.scrollTop = history.scrollHeight;
-                    };
-                    mediaRecorder.start();
-                    isRecording = true;
-                    micBtn.innerHTML = "⏹️"; micBtn.style.background = "#ef4444"; micBtn.style.animation = "pulse 1.5s infinite";
-                } catch (err) { alert("Micro inaccessible."); }
-            } else {
-                mediaRecorder.stop();
-                mediaRecorder.stream.getTracks().forEach(t => t.stop());
-                isRecording = false;
-                micBtn.innerHTML = "🎤"; micBtn.style.background = "#334155"; micBtn.style.animation = "none";
-            }
-        }
     </script>
 </body>
 </html>
