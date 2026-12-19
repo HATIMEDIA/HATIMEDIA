@@ -1152,7 +1152,74 @@ function getImapConfig(email) {
     }
 }
 
-function lireDerniersEmails(email, limit)
+function lireDerniersEmails(email, limit) {
+    return new Promise((resolve, reject) => {
+        const config = getImapConfig(email);
+        const imap = new Imap({
+            user: email,
+            password: process.env.GMAIL_APP_PASSWORD,
+            host: config.host,
+            port: config.port,
+            tls: config.tls,
+            tlsOptions: { rejectUnauthorized: false }
+        });
+
+        const emails = [];
+        let pending = 0;
+
+        imap.once("ready", () => {
+            imap.openBox("INBOX", true, (err) => {
+                if (err) { imap.end(); return reject(err); }
+
+                imap.search(["ALL"], (err, results) => {
+                    if (err) { imap.end(); return reject(err); }
+                    if (!results || results.length === 0) { imap.end(); return resolve([]); }
+
+                    const recents = results.slice(-limit);
+                    const fetch = imap.fetch(recents, { bodies: "" });
+
+                    fetch.on("message", (msg) => {
+                        pending++;
+                        msg.on("body", (stream) => {
+                            simpleParser(stream, (err, parsed) => {
+                                if (!err && parsed) {
+                                    emails.push({
+                                        from: parsed.from?.text || "Inconnu",
+                                        fromEmail: parsed.from?.value?.[0]?.address || "",
+                                        subject: parsed.subject || "(Sans sujet)",
+                                        date: parsed.date || null,
+                                        messageId: parsed.messageId || null,
+                                        body: (parsed.text || "").substring(0, 500)
+                                    });
+                                }
+                                pending--;
+                            });
+                        });
+                    });
+
+                    fetch.once("end", () => {
+                        const waitForParser = setInterval(() => {
+                            if (pending === 0) {
+                                clearInterval(waitForParser);
+                                imap.end();
+                                emails.sort((a, b) => new Date(b.date) - new Date(a.date));
+                                resolve(emails);
+                            }
+                        }, 50);
+                        setTimeout(() => {
+                            clearInterval(waitForParser);
+                            imap.end();
+                            resolve(emails);
+                        }, 8000);
+                    });
+                });
+            });
+        });
+
+        imap.once("error", (err) => reject(err));
+        imap.connect();
+    });
+}
 
 // ========================================
 // RÉPONDRE À UN EMAIL (via Resend)
@@ -1186,9 +1253,14 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
             };
         }
 
-        await resend.emails.send(emailData);
-        console.log(`✅ Email envoyé via Resend à ${to} (reply-to: ${fromEmail})`);
-        res.json({ ok: true, message: "Email envoyé." });
+        const { data, error } = await resend.emails.send(emailData);
+        if (error) {
+            console.error("❌ Resend a refusé :", error);
+            return res.status(400).json({ ok: false, error: error.message || "Resend a refusé l'envoi." });
+        }
+
+        console.log(`✅ Email envoyé via Resend à ${to} (id: ${data.id})`);
+        res.json({ ok: true, message: "Email envoyé.", id: data.id });
 
     } catch (e) {
         console.error("Erreur envoi email Resend :", e);
