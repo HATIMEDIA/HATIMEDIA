@@ -890,8 +890,8 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
 
         const tools = [
             { type: "function", name: "lire_emails", description: "Lit les N derniers emails de la boîte du client.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
-            { type: "function", name: "lire_contacts", description: "Liste les contacts (personnes ayant discuté avec l'assistant).", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
-            { type: "function", name: "proposer_devis", description: "Génère un devis ou commande structuré à partir d'une demande.", parameters: { type: "object", properties: { demande: { type: "string" } }, required: ["demande"], additionalProperties: false } }
+            { type: "function", name: "lire_contacts", description: "Liste les contacts.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
+            { type: "function", name: "proposer_devis", description: "Génère un devis ou commande structuré.", parameters: { type: "object", properties: { demande: { type: "string" } }, required: ["demande"], additionalProperties: false } }
         ];
 
         async function executerOutil(name, args) {
@@ -957,6 +957,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                 console.log("⬅️ Résultat outil:", call.name, String(result).substring(0, 300));
                 inputMessages.push({ type: "function_call_output", call_id: call.call_id, output: result });
             }
+            toolChoice = "auto"; // ✅ après le 1er outil, l'agent peut répondre en texte
         }
 
         res.json({ ok: true, reply: finalReply || "Je n'ai pas pu aboutir." });
