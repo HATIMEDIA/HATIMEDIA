@@ -101,6 +101,7 @@
             <div id="chat-history" style="max-height: 400px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;"></div>
             <div style="display: flex; gap: 10px;">
                 <input type="text" id="crm-input" placeholder="Ex : Lis mes 3 derniers emails..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
+                <button id="mic-btn" onclick="toggleRecording()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: #334155; color: white; font-weight: bold; cursor: pointer; font-size: 18px;">🎤</button>
                 <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
             </div>
         </div>
@@ -212,6 +213,48 @@
             history.scrollTop = history.scrollHeight;
         }
         document.getElementById("crm-input")?.addEventListener("keypress", function(e) { if (e.key === "Enter") askCRM(); });
+
+        // ===== MICRO CRM =====
+        let mediaRecorder, audioChunks = [], isRecording = false;
+        async function toggleRecording() {
+            const micBtn = document.getElementById("mic-btn");
+            const history = document.getElementById("chat-history");
+            if (!micBtn) return;
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    let mimeType = 'audio/webm';
+                    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'audio/mp4';
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+                    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: mimeType });
+                        audioChunks = [];
+                        micBtn.innerHTML = "🎤"; micBtn.style.background = "#334155";
+                        const formData = new FormData();
+                        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+                        formData.append("audio", audioBlob, "note." + ext);
+                        try {
+                            const r = await fetch("/api/client/" + slug + "/crm-voice", { method: "POST", body: formData });
+                            const data = await r.json();
+                            if (data.ok) {
+                                history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;font-style:italic;font-size:13px;">🎙️ "' + data.transcription + '"</div>';
+                                history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;white-space:pre-wrap;">' + data.report + '</div>';
+                            }
+                        } catch(e) {}
+                        history.scrollTop = history.scrollHeight;
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    micBtn.innerHTML = "⏹️"; micBtn.style.background = "#ef4444"; micBtn.style.animation = "pulse 1.5s infinite";
+                } catch (err) { alert("Micro inaccessible. Vérifiez les permissions."); }
+            } else {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                isRecording = false;
+                micBtn.innerHTML = "🎤"; micBtn.style.background = "#334155"; micBtn.style.animation = "none";
+            }
+        }
 
         // ===== DEVIS =====
         var currentQuote = null;
@@ -354,15 +397,9 @@
                     body: JSON.stringify({ quote: currentQuote, to: to })
                 });
                 var data = await r.json();
-                if (data.ok) {
-                    alert("✅ Devis envoyé !");
-                    fermerEnvoiDevis();
-                } else {
-                    alert("❌ Erreur : " + data.error);
-                }
-            } catch (e) {
-                alert("❌ Connexion impossible.");
-            }
+                if (data.ok) { alert("✅ Devis envoyé !"); fermerEnvoiDevis(); }
+                else { alert("❌ Erreur : " + data.error); }
+            } catch (e) { alert("❌ Connexion impossible."); }
         }
 
         let quoteRecorder, quoteChunks = [], quoteRecording = false;
