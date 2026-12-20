@@ -1372,5 +1372,63 @@ Ne mets aucun caractère en dehors du JSON.`,
         res.status(500).json({ ok: false, error: e.message });
     }
 });
+
+
+// ========================================
+// ENVOYER UN DEVIS PAR EMAIL
+// ========================================
+app.post("/api/client/:slug/quote/send", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        const { quote, to } = req.body;
+        if (!quote || !to) return res.status(400).json({ ok: false, error: "Devis ou destinataire manquant." });
+
+        const clientResult = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
+        const clientName = clientResult.rows[0].name;
+
+        const { Resend } = require("resend");
+        const resend = new Resend(process.env.RESEND_API_KEY);
+
+        let html = '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">';
+        html += '<h2 style="color: #16a34a; border-bottom: 2px solid #16a34a; padding-bottom: 10px;">' + (quote.type || "Devis").toUpperCase() + '</h2>';
+        if (quote.client) html += '<p><strong>Client :</strong> ' + quote.client + '</p>';
+        html += '<p><strong>Date :</strong> ' + (quote.date || new Date().toLocaleDateString('fr-FR')) + '</p>';
+        html += '<p style="color: #666; font-size: 13px;">Émis par ' + clientName + '</p>';
+        if (quote.items && quote.items.length > 0) {
+            html += '<table style="width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px;">';
+            html += '<tr style="background: #f3f4f6;"><th style="text-align: left; padding: 10px; border-bottom: 2px solid #16a34a;">Description</th><th style="padding: 10px; border-bottom: 2px solid #16a34a;">Qté</th><th style="padding: 10px; border-bottom: 2px solid #16a34a;">Prix unit.</th><th style="padding: 10px; border-bottom: 2px solid #16a34a;">Total</th></tr>';
+            quote.items.forEach(function(item) {
+                html += '<tr><td style="padding: 10px; border-bottom: 1px solid #e5e5e5;">' + (item.description || "") + '</td><td style="padding: 10px; text-align: center; border-bottom: 1px solid #e5e5e5;">' + (item.quantite || "-") + '</td><td style="padding: 10px; text-align: right; border-bottom: 1px solid #e5e5e5;">' + (item.prix_unitaire || "-") + '</td><td style="padding: 10px; text-align: right; border-bottom: 1px solid #e5e5e5;">' + (item.total || "-") + '</td></tr>';
+            });
+            html += '</table>';
+        }
+        if (quote.total_general) html += '<p style="margin-top: 20px; font-size: 20px; color: #16a34a;"><strong>Total : ' + quote.total_general + '</strong></p>';
+        if (quote.notes) html += '<p style="margin-top: 15px; color: #666; font-style: italic;">' + quote.notes + '</p>';
+        html += '<hr style="margin-top: 30px; border: none; border-top: 1px solid #e5e5e5;">';
+        html += '<p style="color: #999; font-size: 12px;">Document généré automatiquement par HATIMEDIA</p>';
+        html += '</div>';
+
+        const emailData = {
+            from: "HATIMEDIA <contact@send.hatimedia.fr>",
+            to: to,
+            subject: "📝 " + (quote.type || "Devis").toUpperCase() + " — " + clientName,
+            html: html
+        };
+
+        const { data, error } = await resend.emails.send(emailData);
+        if (error) {
+            console.error("❌ Resend a refusé :", error);
+            return res.status(400).json({ ok: false, error: error.message || "Resend a refusé l'envoi." });
+        }
+
+        console.log(`✅ Devis envoyé à ${to} (id: ${data.id})`);
+        res.json({ ok: true, message: "Devis envoyé.", id: data.id });
+
+    } catch (e) {
+        console.error("Erreur envoi devis :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
