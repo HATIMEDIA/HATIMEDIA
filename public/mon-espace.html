@@ -48,6 +48,12 @@
         .quote-table th { text-align: left; padding: 8px; border-bottom: 1px solid #334155; color: #94a3b8; font-weight: 600; }
         .quote-table td { padding: 8px; border-bottom: 1px solid #1f2937; }
         .quote-total { margin-top: 15px; font-size: 18px; color: #4ade80; font-weight: bold; }
+        .quick-reply { background: #1e293b; border: 1px solid #334155; color: #e0e6ed; padding: 8px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; font-weight: 500; }
+        .quick-reply:hover { background: linear-gradient(135deg, #4ade80, #38bdf8); color: #0a0e1a; }
+        .quote-history-item { background: #0a0e1a; padding: 12px 15px; border-radius: 10px; margin-bottom: 8px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+        .quote-history-item .info { flex: 1; }
+        .quote-history-item .info .title { color: #4ade80; font-weight: bold; font-size: 13px; }
+        .quote-history-item .info .meta { color: #64748b; font-size: 12px; margin-top: 2px; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         @media (max-width: 768px) {
             body { padding: 20px 15px; }
@@ -87,6 +93,11 @@
         <div class="card">
             <h2>🤖 Assistant CRM (Agent)</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question ou demandez une action. L'agent peut lire vos emails, lister vos contacts ou préparer un devis.</p>
+            <div id="crmExamples" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                <button class="quick-reply" onclick="askCRMExample('Lis mes 3 derniers emails')">📧 Lire mes emails</button>
+                <button class="quick-reply" onclick="askCRMExample('Liste mes 5 derniers contacts')">👥 Lister mes contacts</button>
+                <button class="quick-reply" onclick="askCRMExample('Prépare un devis pour 3 pizzas margherita')">📝 Tester un devis</button>
+            </div>
             <div id="chat-history" style="max-height: 400px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;"></div>
             <div style="display: flex; gap: 10px;">
                 <input type="text" id="crm-input" placeholder="Ex : Lis mes 3 derniers emails..." style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
@@ -103,6 +114,12 @@
                 <button class="quote-btn-mic" id="quoteMicBtn" onclick="toggleQuoteMic()">🎤 Dicter</button>
             </div>
             <div id="quoteResult"></div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Mes devis récents</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Vos derniers devis générés (sauvegardés localement sur cet appareil).</p>
+            <div id="quotesHistory" style="color: #94a3b8; font-size: 14px;">Aucun devis pour le moment.</div>
         </div>
 
         <div class="card">
@@ -146,6 +163,16 @@
         </div>
     </div>
 
+    <div class="reply-modal" id="sendQuoteModal">
+        <div class="reply-box">
+            <button class="close" onclick="fermerEnvoiDevis()">✕</button>
+            <h2>📧 Envoyer le devis</h2>
+            <label>Destinataire</label>
+            <input type="email" id="quoteEmailTo" placeholder="client@exemple.fr">
+            <button class="send-btn" onclick="envoyerDevisParEmail()">📤 Envoyer</button>
+        </div>
+    </div>
+
     <script>
         var urlParams = new URLSearchParams(window.location.search);
         var slug = urlParams.get('slug') || 'hatimedia';
@@ -156,6 +183,10 @@
         function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
 
         // ===== ASSISTANT CRM AGENT =====
+        function askCRMExample(q) {
+            document.getElementById("crm-input").value = q;
+            askCRM();
+        }
         async function askCRM() {
             var input = document.getElementById("crm-input");
             var question = input.value.trim();
@@ -166,11 +197,7 @@
             var loadingId = "loading-" + Date.now();
             history.innerHTML += '<div id="' + loadingId + '" style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#94a3b8;">🤖 L\'agent réfléchit...</div>';
             try {
-                var r = await fetch("/api/client/" + slug + "/crm-ask", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ question: question })
-                });
+                var r = await fetch("/api/client/" + slug + "/crm-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
                 var data = await r.json();
                 document.getElementById(loadingId).remove();
                 if (data.ok) {
@@ -188,22 +215,67 @@
 
         // ===== DEVIS =====
         var currentQuote = null;
+        var quotesHistory = [];
+        try { quotesHistory = JSON.parse(localStorage.getItem("hatimedia_quotes_" + slug) || "[]"); } catch(e) { quotesHistory = []; }
+
+        function sauvegarderQuote(q) {
+            quotesHistory.unshift(Object.assign({}, q, { savedAt: new Date().toISOString() }));
+            if (quotesHistory.length > 10) quotesHistory.pop();
+            localStorage.setItem("hatimedia_quotes_" + slug, JSON.stringify(quotesHistory));
+            renderQuotesHistory();
+        }
+
+        function renderQuotesHistory() {
+            var container = document.getElementById("quotesHistory");
+            if (!container) return;
+            if (quotesHistory.length === 0) {
+                container.innerHTML = "Aucun devis pour le moment.";
+                return;
+            }
+            container.innerHTML = quotesHistory.map(function(q, i) {
+                var itemsCount = q.items ? q.items.length : 0;
+                return '<div class="quote-history-item">' +
+                    '<div class="info">' +
+                    '<div class="title">' + (q.type || "Devis").toUpperCase() + ' — ' + (q.client || "Sans client") + '</div>' +
+                    '<div class="meta">' + itemsCount + ' article(s) · ' + new Date(q.savedAt).toLocaleDateString('fr-FR') + (q.total_general ? ' · Total : ' + q.total_general : '') + '</div>' +
+                    '</div>' +
+                    '<div style="display:flex; gap:6px;">' +
+                    '<button onclick="rechargerQuote(' + i + ')" style="background:#38bdf8; color:#0a0e1a; border:0; padding:5px 10px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">👁️ Voir</button>' +
+                    '<button onclick="supprimerQuote(' + i + ')" style="background:#ef4444; color:#fff; border:0; padding:5px 10px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">🗑️</button>' +
+                    '</div></div>';
+            }).join("");
+        }
+
+        function rechargerQuote(index) {
+            var q = quotesHistory[index];
+            if (!q) return;
+            document.getElementById("quoteInput").value = q.originalText || "";
+            afficherDevis(q);
+            window.scrollTo({ top: document.getElementById("quoteResult").offsetTop - 100, behavior: "smooth" });
+        }
+
+        function supprimerQuote(index) {
+            if (!confirm("Supprimer ce devis de l'historique ?")) return;
+            quotesHistory.splice(index, 1);
+            localStorage.setItem("hatimedia_quotes_" + slug, JSON.stringify(quotesHistory));
+            renderQuotesHistory();
+        }
+
         async function genererDevis() {
             var text = document.getElementById("quoteInput").value.trim();
             if (!text) return alert("Tapez ou dictez une demande.");
             var result = document.getElementById("quoteResult");
             result.innerHTML = "⏳ Génération en cours...";
             try {
-                var r = await fetch("/api/client/" + slug + "/quote", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text: text })
-                });
+                var r = await fetch("/api/client/" + slug + "/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) });
                 var data = await r.json();
                 if (!data.ok) { result.innerHTML = "❌ " + data.error; return; }
+                data.quote.originalText = text;
+                sauvegarderQuote(data.quote);
                 afficherDevis(data.quote);
             } catch (e) { result.innerHTML = "❌ Erreur de connexion."; }
         }
+
         function afficherDevis(quote) {
             currentQuote = quote;
             var html = '<div style="background:#0a0e1a; padding:20px; border-radius:12px; border:1px solid #1f2937;">';
@@ -219,12 +291,14 @@
             }
             if (quote.total_general) html += '<p class="quote-total">Total : ' + quote.total_general + '</p>';
             if (quote.notes) html += '<p style="margin-top:10px; color:#94a3b8;"><em>' + quote.notes + '</em></p>';
-            html += '<div style="margin-top:20px; display:flex; gap:10px;">';
+            html += '<div style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap;">';
             html += '<button onclick="copierDevis()" style="background:#38bdf8; color:#0a0e1a; padding:10px 15px; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">📋 Copier</button>';
             html += '<button onclick="telechargerDevis()" style="background:#4ade80; color:#0a0e1a; padding:10px 15px; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">⬇️ Télécharger</button>';
+            html += '<button onclick="ouvrirEnvoiDevis()" style="background:#f59e0b; color:#0a0e1a; padding:10px 15px; border:0; border-radius:8px; font-weight:bold; cursor:pointer;">📧 Envoyer par email</button>';
             html += '</div></div>';
             document.getElementById("quoteResult").innerHTML = html;
         }
+
         function copierDevis() {
             if (!currentQuote) return;
             var q = currentQuote;
@@ -236,6 +310,7 @@
             if (q.notes) text += "\nNotes : " + q.notes;
             navigator.clipboard.writeText(text).then(function() { alert("✅ Copié !"); });
         }
+
         function telechargerDevis() {
             if (!currentQuote) return;
             var q = currentQuote;
@@ -258,6 +333,36 @@
             a.download = "devis_" + (q.client || "client").replace(/\s+/g, "_") + "_" + new Date().toISOString().slice(0,10) + ".html";
             a.click();
             URL.revokeObjectURL(url);
+        }
+
+        function ouvrirEnvoiDevis() {
+            if (!currentQuote) return;
+            document.getElementById("quoteEmailTo").value = "";
+            document.getElementById("sendQuoteModal").classList.add("open");
+        }
+        function fermerEnvoiDevis() {
+            document.getElementById("sendQuoteModal").classList.remove("open");
+        }
+        async function envoyerDevisParEmail() {
+            var to = document.getElementById("quoteEmailTo").value.trim();
+            if (!to) return alert("Email manquant.");
+            if (!currentQuote) return;
+            try {
+                var r = await fetch("/api/client/" + slug + "/quote/send", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ quote: currentQuote, to: to })
+                });
+                var data = await r.json();
+                if (data.ok) {
+                    alert("✅ Devis envoyé !");
+                    fermerEnvoiDevis();
+                } else {
+                    alert("❌ Erreur : " + data.error);
+                }
+            } catch (e) {
+                alert("❌ Connexion impossible.");
+            }
         }
 
         let quoteRecorder, quoteChunks = [], quoteRecording = false;
@@ -283,6 +388,8 @@
                             var data = await r.json();
                             if (!data.ok) { document.getElementById("quoteResult").innerHTML = "❌ " + data.error; return; }
                             document.getElementById("quoteInput").value = data.transcription || "";
+                            data.quote.originalText = data.transcription || "";
+                            sauvegarderQuote(data.quote);
                             afficherDevis(data.quote);
                         } catch (e) { document.getElementById("quoteResult").innerHTML = "❌ Erreur."; }
                     };
@@ -351,6 +458,8 @@
                 }).join("");
             } else { container.innerHTML = "Aucun contact pour le moment."; }
         });
+
+        renderQuotesHistory();
     </script>
 </body>
 </html>
