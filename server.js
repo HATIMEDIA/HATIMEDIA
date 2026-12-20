@@ -1239,18 +1239,14 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
         const resend = new Resend(process.env.RESEND_API_KEY);
 
         const emailData = {
-            from: "HATIMEDIA <onboarding@resend.dev>",
+            from: "HATIMEDIA <contact@send.hatimedia.fr>",
             to: to,
             replyTo: fromEmail,
             subject: subject || "Réponse",
             text: body
         };
-
         if (inReplyTo) {
-            emailData.headers = {
-                "In-Reply-To": inReplyTo,
-                "References": inReplyTo
-            };
+            emailData.headers = { "In-Reply-To": inReplyTo, "References": inReplyTo };
         }
 
         const { data, error } = await resend.emails.send(emailData);
