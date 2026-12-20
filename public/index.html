@@ -20,55 +20,23 @@
         .mobile-menu a { color: #e0e6ed; text-decoration: none; font-size: 18px; font-weight: 500; }
         .mobile-menu a:hover { color: #4ade80; }
 
-        /* ===== QR CODE FLOTTANT (toujours visible en haut à droite) ===== */
-        .qr-floating {
-            position: fixed;
-            top: 95px;
-            right: 20px;
-            z-index: 999;
-            background: rgba(17, 24, 39, 0.95);
-            border: 1px solid #1f2937;
-            border-radius: 14px;
-            padding: 10px;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(10px);
-            animation: qrFloat 3s ease-in-out infinite;
-            transition: transform 0.2s;
-        }
+        /* QR CODE FLOTTANT */
+        .qr-floating { position: fixed; top: 95px; right: 20px; z-index: 999; background: rgba(17, 24, 39, 0.95); border: 1px solid #1f2937; border-radius: 14px; padding: 10px; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); backdrop-filter: blur(10px); animation: qrFloat 3s ease-in-out infinite; transition: transform 0.2s; }
         .qr-floating:hover { transform: scale(1.05); }
-        .qr-floating img {
-            width: 100px;
-            height: 100px;
-            border-radius: 8px;
-            background: #fff;
-            padding: 5px;
-            display: block;
-        }
-        .qr-floating .qr-label {
-            font-size: 11px;
-            color: #4ade80;
-            font-weight: bold;
-            margin-top: 6px;
-            display: block;
-        }
-        @keyframes qrFloat {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-4px); }
-        }
-        /* Sur mobile : plus petit, collé en haut à droite */
-        @media (max-width: 768px) {
-            .qr-floating { top: 80px; right: 10px; padding: 7px; }
-            .qr-floating img { width: 70px; height: 70px; }
-            .qr-floating .qr-label { font-size: 9px; }
-        }
+        .qr-floating img { width: 100px; height: 100px; border-radius: 8px; background: #fff; padding: 5px; display: block; }
+        .qr-floating .qr-label { font-size: 11px; color: #4ade80; font-weight: bold; margin-top: 6px; display: block; }
+        @keyframes qrFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
+        /* HERO */
         .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 120px 20px 60px; background: radial-gradient(circle at top, rgba(74, 222, 128, 0.1) 0%, transparent 50%); }
+        .promo-badge { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(90deg, rgba(74,222,128,0.15), rgba(56,189,248,0.15)); border: 1px solid #4ade80; color: #4ade80; padding: 8px 18px; border-radius: 24px; font-size: 14px; font-weight: bold; margin-bottom: 25px; }
         .hero h1 { font-size: 56px; font-weight: 800; max-width: 900px; line-height: 1.1; margin-bottom: 20px; }
         .hero h1 span { background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .hero p { font-size: 20px; color: #94a3b8; max-width: 700px; margin-bottom: 40px; }
         .btn-hero { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 16px 40px; border-radius: 12px; font-size: 18px; font-weight: bold; text-decoration: none; transition: transform 0.2s, box-shadow 0.2s; display: inline-block; }
         .btn-hero:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(74, 222, 128, 0.3); }
+
+        /* FEATURES */
         .features { padding: 80px 20px; max-width: 1200px; margin: 0 auto; }
         .features h2 { text-align: center; font-size: 36px; margin-bottom: 60px; }
         .grid-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; }
@@ -77,8 +45,30 @@
         .feature-card .icon { font-size: 40px; margin-bottom: 20px; }
         .feature-card h3 { font-size: 20px; margin-bottom: 10px; color: #e0e6ed; }
         .feature-card p { color: #94a3b8; font-size: 15px; }
+
+        /* NOUVEAU : SCÉNARIOS PAR CLIENT */
+        .scenarios { padding: 80px 20px; max-width: 1200px; margin: 0 auto; }
+        .scenarios h2 { text-align: center; font-size: 36px; margin-bottom: 15px; }
+        .scenarios .subtitle { text-align: center; color: #94a3b8; margin-bottom: 60px; font-size: 18px; }
+        .scenarios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; }
+        .scenario-card { background: #111827; border: 1px solid #1f2937; border-radius: 18px; padding: 28px; transition: transform 0.2s, border-color 0.2s; }
+        .scenario-card:hover { transform: translateY(-5px); border-color: #4ade80; }
+        .scenario-card .head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+        .scenario-card .emoji { font-size: 32px; }
+        .scenario-card h3 { font-size: 19px; color: #e0e6ed; }
+        .scenario-card .slug { font-size: 12px; color: #64748b; font-family: monospace; margin-top: 2px; }
+        .scenario-card ul { list-style: none; padding: 0; }
+        .scenario-card li { color: #cbd5e1; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #1f2937; display: flex; gap: 10px; align-items: flex-start; }
+        .scenario-card li:last-child { border-bottom: 0; }
+        .scenario-card li::before { content: "→"; color: #4ade80; flex-shrink: 0; font-weight: bold; }
+        .scenario-card .try { display: inline-block; margin-top: 18px; padding: 8px 16px; background: rgba(74,222,128,0.1); border: 1px solid #4ade80; color: #4ade80; text-decoration: none; border-radius: 8px; font-size: 13px; font-weight: bold; transition: all 0.2s; }
+        .scenario-card .try:hover { background: #4ade80; color: #0a0e1a; }
+
+        /* TESTIMONIALS */
         .testimonials { padding: 80px 20px; text-align: center; }
         .testimonials h2 { font-size: 36px; margin-bottom: 50px; }
+
+        /* PRICING */
         .pricing { padding: 80px 20px; text-align: center; }
         .pricing h2 { font-size: 36px; margin-bottom: 20px; }
         .pricing p { color: #94a3b8; margin-bottom: 60px; font-size: 18px; }
@@ -102,24 +92,34 @@
         .price-premium .price { color: #e0e6ed; }
         .price-premium .btn-plan { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
         .badge-recommended { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .promo-premium { margin-top: 15px; font-size: 13px; color: #4ade80; font-weight: bold; text-align: center; }
+
+        /* DEMO */
         .demo { padding: 80px 20px; background: #0a0e1a; text-align: center; }
         .demo h2 { font-size: 36px; margin-bottom: 20px; }
         .demo p { color: #94a3b8; margin-bottom: 40px; font-size: 18px; }
         .demo-box { max-width: 800px; margin: 0 auto; background: #111827; border-radius: 20px; padding: 40px; border: 1px solid #1f2937; text-align: left; }
         .demo-box h3 { color: #4ade80; margin-bottom: 15px; }
         .demo-box code { background: #0a0e1a; padding: 10px 15px; border-radius: 8px; display: block; color: #38bdf8; font-family: monospace; margin-top: 10px; word-break: break-all; }
+
+        /* CTA */
         .cta { padding: 100px 20px; text-align: center; background: linear-gradient(180deg, #0a0e1a 0%, #111827 100%); }
         .cta h2 { font-size: 48px; margin-bottom: 20px; }
         .cta p { color: #94a3b8; margin-bottom: 40px; font-size: 20px; }
+
         footer { text-align: center; padding: 40px; border-top: 1px solid #1f2937; color: #64748b; font-size: 14px; }
+
         @media (max-width: 768px) {
             header { padding: 15px 20px; }
             .nav-links { display: none; }
             .burger { display: block; }
             .btn-header { display: none; }
+            .qr-floating { top: 80px; right: 10px; padding: 7px; }
+            .qr-floating img { width: 70px; height: 70px; }
+            .qr-floating .qr-label { font-size: 9px; }
             .hero h1 { font-size: 36px; }
             .hero p { font-size: 16px; }
-            .features h2, .pricing h2, .demo h2, .testimonials h2 { font-size: 28px; }
+            .features h2, .pricing h2, .demo h2, .testimonials h2, .scenarios h2 { font-size: 28px; }
             .price-card { min-width: 100%; }
             .price-premium { transform: scale(1); }
             .demo-box { padding: 20px; }
@@ -131,7 +131,7 @@
 </head>
 <body>
 
-    <!-- ===== QR CODE FLOTTANT (toujours visible en haut à droite) ===== -->
+    <!-- QR CODE FLOTTANT -->
     <a href="/c/pizzeria-roma" class="qr-floating" title="Scannez pour tester la démo Pizzeria Roma">
         <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https%3A%2F%2Fhatimedia.onrender.com%2Fc%2Fpizzeria-roma" alt="QR Code démo Pizzeria Roma">
         <span class="qr-label">📱 Scannez-moi</span>
@@ -141,6 +141,7 @@
         <div class="logo">HATIMEDIA</div>
         <nav class="nav-links">
             <a href="#features">Fonctionnalités</a>
+            <a href="#scenarios">Scénarios</a>
             <a href="#pricing">Tarifs</a>
             <a href="#demo">Démo</a>
             <a href="#contact">Contact</a>
@@ -149,6 +150,7 @@
         <div class="burger" onclick="toggleMenu()">☰</div>
         <div class="mobile-menu" id="mobileMenu">
             <a href="#features" onclick="toggleMenu()">Fonctionnalités</a>
+            <a href="#scenarios" onclick="toggleMenu()">Scénarios</a>
             <a href="#pricing" onclick="toggleMenu()">Tarifs</a>
             <a href="#demo" onclick="toggleMenu()">Démo</a>
             <a href="#contact" onclick="toggleMenu()">Contact</a>
@@ -157,6 +159,7 @@
     </header>
 
     <section class="hero">
+        <div class="promo-badge">🎁 1er mois offert — sans engagement</div>
         <h1>Donnez une voix à votre <span>entreprise</span> avec l'IA.</h1>
         <p>HATIMEDIA crée des assistants virtuels intelligents, personnalisés et disponibles 24h/24 pour vos clients. Prise de RDV, support, vente... automatisez tout, sans coder.</p>
         <div style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center;">
@@ -174,6 +177,64 @@
             <div class="feature-card"><div class="icon">🎙️</div><h3>Voix naturelle</h3><p>L'assistant lit ses réponses à voix haute avec une voix humaine ultra-naturelle (via OpenAI).</p></div>
             <div class="feature-card"><div class="icon">🌐</div><h3>Widget intégrable</h3><p>Ajoutez le chat sur n'importe quel site web (WordPress, Shopify, etc.) en 1 ligne de code.</p></div>
             <div class="feature-card"><div class="icon">📊</div><h3>Tableau de bord complet</h3><p>Suivez les conversations, les rendez-vous, et les statistiques de chaque client depuis votre espace Super Admin.</p></div>
+        </div>
+    </section>
+
+    <!-- NOUVEAU : SCÉNARIOS PAR CLIENT -->
+    <section class="scenarios" id="scenarios">
+        <h2>En situation réelle 🎬</h2>
+        <p class="subtitle">Un même outil, des cerveaux différents. Voici ce que HATIMEDIA fait pour chaque métier.</p>
+        <div class="scenarios-grid">
+            <div class="scenario-card">
+                <div class="head">
+                    <div class="emoji">🍕</div>
+                    <div>
+                        <h3>Pizzeria Roma</h3>
+                        <div class="slug">/c/pizzeria-roma</div>
+                    </div>
+                </div>
+                <ul>
+                    <li>Prend les commandes en italien et demande livraison ou à emporter</li>
+                    <li>Réserve une table directement depuis le chat</li>
+                    <li>Répond aux horaires, à l'adresse et aux allergènes</li>
+                    <li>Bascule sur WhatsApp ou appel si le client veut un humain</li>
+                </ul>
+                <a href="/c/pizzeria-roma" class="try">Tester ce scénario →</a>
+            </div>
+
+            <div class="scenario-card">
+                <div class="head">
+                    <div class="emoji">🥖</div>
+                    <div>
+                        <h3>Boulangerie Martin</h3>
+                        <div class="slug">/c/boulangerie-martin</div>
+                    </div>
+                </div>
+                <ul>
+                    <li>Réserve les croissants et baguettes pour le lendemain matin</li>
+                    <li>Gère les commandes spéciales (gâteaux, événements)</li>
+                    <li>Répond aux questions sur les horaires et les allergènes</li>
+                    <li>Envoie le récap de commande par email au patron</li>
+                </ul>
+                <a href="/c/boulangerie-martin" class="try">Tester ce scénario →</a>
+            </div>
+
+            <div class="scenario-card">
+                <div class="head">
+                    <div class="emoji">⚖️</div>
+                    <div>
+                        <h3>Cabinet Dupont</h3>
+                        <div class="slug">/c/cabinet-dupont</div>
+                    </div>
+                </div>
+                <ul>
+                    <li>Qualifie les demandes (particulier, société, droit fiscal...)</li>
+                    <li>Prend rendez-vous en consultation sans donner de conseil juridique</li>
+                    <li>Rassure et oriente vers le bon service du cabinet</li>
+                    <li>Transmet un résumé structuré à l'avocat</li>
+                </ul>
+                <a href="/c/cabinet-dupont" class="try">Tester ce scénario →</a>
+            </div>
         </div>
     </section>
 
@@ -202,6 +263,7 @@
                 <p>Pour les entreprises qui veulent automatiser à fond.</p>
                 <ul><li>✅ Assistants illimités</li><li>✅ Messages illimités</li><li>✅ Prise de RDV intégrée</li><li>✅ Voix premium (OpenAI)</li><li>✅ Support prioritaire</li></ul>
                 <a href="/mon-espace?slug=hatimedia" class="btn-plan">Passer au Premium</a>
+                <div class="promo-premium">🎁 1er mois offert — sans engagement</div>
             </div>
         </div>
     </section>
