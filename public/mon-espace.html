@@ -401,4 +401,138 @@
             if (q.client) html += '<p><strong>Client :</strong> ' + q.client + '</p>';
             html += '<p><strong>Date :</strong> ' + (q.date || new Date().toLocaleDateString('fr-FR')) + '</p>';
             if (q.items) {
-                html += '<table style="width:100%; border-collapse:collapse; margin
+                html += '<table style="width:100%; border-collapse:collapse; margin-top:20px;"><tr><th style="border-bottom:1px solid #ccc; text-align:left; padding:8px;">Description</th><th style="border-bottom:1px solid #ccc;">Qté</th><th style="border-bottom:1px solid #ccc;">Prix</th><th style="border-bottom:1px solid #ccc;">Total</th></tr>';
+                q.items.forEach(function(i) { html += '<tr><td style="padding:8px;">' + i.description + '</td><td align="center">' + (i.quantite || "-") + '</td><td align="right">' + (i.prix_unitaire || "-") + '</td><td align="right">' + (i.total || "-") + '</td></tr>'; });
+                html += '</table>';
+            }
+            if (q.total_general) html += '<p style="margin-top:20px; font-size:18px;"><strong>Total : ' + q.total_general + '</strong></p>';
+            if (q.notes) html += '<p><em>' + q.notes + '</em></p>';
+            html += '</body></html>';
+            var blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "devis_" + (q.client || "client").replace(/\s+/g, "_") + "_" + new Date().toISOString().slice(0,10) + ".html";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        function ouvrirEnvoiDevis() {
+            if (!currentQuote) return;
+            document.getElementById("quoteEmailTo").value = "";
+            document.getElementById("sendQuoteModal").classList.add("open");
+        }
+        function fermerEnvoiDevis() { document.getElementById("sendQuoteModal").classList.remove("open"); }
+        async function envoyerDevisParEmail() {
+            var to = document.getElementById("quoteEmailTo").value.trim();
+            if (!to) return alert("Email manquant.");
+            if (!currentQuote) return;
+            try {
+                var r = await fetch("/api/client/" + slug + "/quote/send", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ quote: currentQuote, to: to })
+                });
+                var data = await r.json();
+                if (data.ok) { alert("✅ Devis envoyé !"); fermerEnvoiDevis(); }
+                else { alert("❌ Erreur : " + data.error); }
+            } catch (e) { alert("❌ Connexion impossible."); }
+        }
+
+        let quoteRecorder, quoteChunks = [], quoteRecording = false;
+        async function toggleQuoteMic() {
+            var btn = document.getElementById("quoteMicBtn");
+            if (!quoteRecording) {
+                try {
+                    var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    var mimeType = 'audio/webm';
+                    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'audio/mp4';
+                    quoteRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+                    quoteRecorder.ondataavailable = function(e) { if (e.data.size > 0) quoteChunks.push(e.data); };
+                    quoteRecorder.onstop = async function() {
+                        var blob = new Blob(quoteChunks, { type: mimeType });
+                        quoteChunks = [];
+                        btn.innerHTML = "🎤 Dicter"; btn.style.background = "#334155";
+                        var formData = new FormData();
+                        var ext = mimeType.includes("mp4") ? "mp4" : "webm";
+                        formData.append("audio", blob, "note." + ext);
+                        document.getElementById("quoteResult").innerHTML = "⏳ Transcription en cours...";
+                        try {
+                            var r = await fetch("/api/client/" + slug + "/quote", { method: "POST", body: formData });
+                            var data = await r.json();
+                            if (!data.ok) { document.getElementById("quoteResult").innerHTML = "❌ " + data.error; return; }
+                            document.getElementById("quoteInput").value = data.transcription || "";
+                            data.quote.originalText = data.transcription || "";
+                            sauvegarderQuote(data.quote);
+                            afficherDevis(data.quote);
+                        } catch (e) { document.getElementById("quoteResult").innerHTML = "❌ Erreur."; }
+                    };
+                    quoteRecorder.start();
+                    quoteRecording = true;
+                    btn.innerHTML = "⏹️ Arrêter"; btn.style.background = "#ef4444";
+                } catch (e) { alert("Micro inaccessible."); }
+            } else {
+                quoteRecorder.stop();
+                quoteRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
+                quoteRecording = false;
+            }
+        }
+
+        // ===== EMAILS =====
+        var emailsCache = [];
+        async function chargerEmails() {
+            var container = document.getElementById("emailsList");
+            container.innerHTML = "⏳ Lecture des emails en cours...";
+            try {
+                var r = await fetch("/api/client/" + slug + "/emails?limit=5");
+                var data = await r.json();
+                if (data.ok && data.emails && data.emails.length > 0) {
+                    emailsCache = data.emails;
+                    container.innerHTML = data.emails.map(function(e, i) {
+                        return '<div class="email-item"><div class="from">📧 ' + e.from + '<button class="btn-reply" onclick="ouvrirReponse(' + i + ')">✉️ Répondre</button></div><div class="subject">' + e.subject + '</div><div class="preview">' + e.body + '...</div></div>';
+                    }).join("");
+                } else if (data.ok && data.emails.length === 0) { container.innerHTML = "Aucun email trouvé."; }
+                else { container.innerHTML = "❌ " + (data.error || "Erreur de lecture."); }
+            } catch (e) { container.innerHTML = "❌ Erreur de connexion."; }
+        }
+        function ouvrirReponse(index) {
+            var email = emailsCache[index]; if (!email) return;
+            document.getElementById("replyTo").value = email.fromEmail || "";
+            document.getElementById("replySubject").value = "Re: " + (email.subject || "");
+            document.getElementById("replyBody").value = "";
+            document.getElementById("replyModal").classList.add("open");
+        }
+        function fermerReponse() { document.getElementById("replyModal").classList.remove("open"); }
+        async function envoyerReponse() {
+            var to = document.getElementById("replyTo").value.trim();
+            var subject = document.getElementById("replySubject").value.trim();
+            var body = document.getElementById("replyBody").value.trim();
+            if (!body) return alert("Le message est vide.");
+            try {
+                var r = await fetch("/api/client/" + slug + "/emails/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: to, subject: subject, body: body }) });
+                var data = await r.json();
+                if (data.ok) { alert("✅ Email envoyé !"); fermerReponse(); }
+                else { alert("❌ Erreur : " + data.error); }
+            } catch (e) { alert("❌ Connexion impossible."); }
+        }
+
+        fetch("/api/client/" + slug + "/recent-messages").then(r => r.json()).then(data => {
+            var container = document.getElementById("recentMessages");
+            if (data.ok && data.messages.length > 0) {
+                container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
+            } else { container.innerHTML = "Aucun message pour le moment."; }
+        });
+
+        fetch("/api/client/" + slug + "/contacts").then(r => r.json()).then(data => {
+            var container = document.getElementById("contactsList");
+            if (data.ok && data.contacts.length > 0) {
+                container.innerHTML = data.contacts.map(c => {
+                    let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
+                    return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
+                }).join("");
+            } else { container.innerHTML = "Aucun contact pour le moment."; }
+        });
+
+        renderQuotesHistory();
+    </script>
+</body>
+</html>
