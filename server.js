@@ -889,9 +889,10 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         console.log("📬 Client email utilisé :", clientInfo.email);
 
         const tools = [
-            { type: "function", name: "lire_emails", description: "Lit les N derniers emails de la boîte du client.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
+            { type: "function", name: "lire_emails", description: "Lit les N derniers emails.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
             { type: "function", name: "lire_contacts", description: "Liste les contacts.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
-            { type: "function", name: "proposer_devis", description: "Génère un devis ou commande structuré.", parameters: { type: "object", properties: { demande: { type: "string" } }, required: ["demande"], additionalProperties: false } }
+            { type: "function", name: "proposer_devis", description: "Génère un devis ou commande structuré.", parameters: { type: "object", properties: { demande: { type: "string" } }, required: ["demande"], additionalProperties: false } },
+            { type: "function", name: "proposer_action", description: "Propose une action à valider par l'humain (répondre à un email, envoyer un devis, créer un RDV).", parameters: { type: "object", properties: { type_action: { type: "string" }, details: { type: "string" } }, required: ["type_action", "details"], additionalProperties: false } }
         ];
 
         async function executerOutil(name, args) {
@@ -899,12 +900,10 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                 if (name === "lire_emails") {
                     if (!clientInfo.email) return JSON.stringify({ error: "Aucun email configuré." });
                     const emails = await lireDerniersEmails(clientInfo.email, Math.min(args.limit || 5, 5));
-                    console.log("📧 lire_emails →", emails.length, "emails");
                     return JSON.stringify(emails);
                 }
                 if (name === "lire_contacts") {
                     const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
-                    console.log("👥 lire_contacts →", result.rows.length, "contacts");
                     return JSON.stringify(result.rows);
                 }
                 if (name === "proposer_devis") {
@@ -916,9 +915,15 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     });
                     return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
                 }
+                if (name === "proposer_action") {
+                    const result = await pool.query(
+                        "INSERT INTO pending_actions (client_id, type, payload) VALUES ($1, $2, $3) RETURNING id",
+                        [clientInfo.id, args.type_action, JSON.stringify({ details: args.details })]
+                    );
+                    return JSON.stringify({ ok: true, action_id: result.rows[0].id, message: "Action proposée à l'humain. Elle attend validation." });
+                }
                 return "Outil inconnu.";
             } catch (err) {
-                console.error("❌ Erreur outil " + name + " :", err);
                 return JSON.stringify({ error: err.message });
             }
         }
@@ -927,37 +932,23 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         let finalReply = null;
         let iterations = 0;
 
-        const qLower = question.toLowerCase();
-        let toolChoice = "auto";
-        if (qLower.includes("email") || qLower.includes("mail") || qLower.includes("boîte") || qLower.includes("boite")) {
-            toolChoice = { type: "function", name: "lire_emails" };
-        } else if (qLower.includes("contact") || qLower.includes("qui m'a écrit") || qLower.includes("qui m'a ecrit")) {
-            toolChoice = { type: "function", name: "lire_contacts" };
-        } else if (qLower.includes("devis") || qLower.includes("commande")) {
-            toolChoice = { type: "function", name: "proposer_devis" };
-        }
-
         while (iterations < 5) {
             iterations++;
             const response = await client.responses.create({
                 model: "gpt-4o",
-                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". Tu DOIS utiliser les outils quand la demande correspond. Ne réponds jamais "aucun email" sans avoir appelé lire_emails.`,
+                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". Utilise les outils quand la demande correspond. Tu peux appeler proposer_action pour les actions à valider par l'humain.`,
                 tools: tools,
-                tool_choice: toolChoice,
+                tool_choice: "auto",
                 input: inputMessages
             });
             inputMessages.push(...response.output);
             const toolCalls = response.output.filter(item => item.type === "function_call");
-            console.log("🔧 Tool calls:", toolCalls.map(t => t.name));
             if (toolCalls.length === 0) { finalReply = response.output_text; break; }
             for (const call of toolCalls) {
                 const args = JSON.parse(call.arguments || "{}");
-                console.log("➡️ Arguments outil:", call.name, args);
                 const result = await executerOutil(call.name, args);
-                console.log("⬅️ Résultat outil:", call.name, String(result).substring(0, 300));
                 inputMessages.push({ type: "function_call_output", call_id: call.call_id, output: result });
             }
-            toolChoice = "auto"; // ✅ après le 1er outil, l'agent peut répondre en texte
         }
 
         res.json({ ok: true, reply: finalReply || "Je n'ai pas pu aboutir." });
