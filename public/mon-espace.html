@@ -54,6 +54,7 @@
         .quote-history-item .info { flex: 1; }
         .quote-history-item .info .title { color: #4ade80; font-weight: bold; font-size: 13px; }
         .quote-history-item .info .meta { color: #64748b; font-size: 12px; margin-top: 2px; }
+        .pending-action-item { background: #0a0e1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #f59e0b; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         @media (max-width: 768px) {
             body { padding: 20px 15px; }
@@ -92,11 +93,12 @@
 
         <div class="card">
             <h2>🤖 Assistant CRM (Agent)</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question ou demandez une action. L'agent peut lire vos emails, lister vos contacts ou préparer un devis.</p>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Posez une question ou demandez une action. L'agent peut lire vos emails, lister vos contacts, préparer un devis ou proposer une action à valider.</p>
             <div id="crmExamples" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                 <button class="quick-reply" onclick="askCRMExample('Lis mes 3 derniers emails')">📧 Lire mes emails</button>
                 <button class="quick-reply" onclick="askCRMExample('Liste mes 5 derniers contacts')">👥 Lister mes contacts</button>
                 <button class="quick-reply" onclick="askCRMExample('Prépare un devis pour 3 pizzas margherita')">📝 Tester un devis</button>
+                <button class="quick-reply" onclick="askCRMExample('Propose une action pour répondre à M. Dupont que sa commande est prête')">⏳ Proposer une action</button>
             </div>
             <div id="chat-history" style="max-height: 400px; overflow-y: auto; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px;"></div>
             <div style="display: flex; gap: 10px;">
@@ -104,6 +106,12 @@
                 <button id="mic-btn" onclick="toggleRecording()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: #334155; color: white; font-weight: bold; cursor: pointer; font-size: 18px;">🎤</button>
                 <button onclick="askCRM()" style="padding: 12px 20px; border-radius: 8px; border: 0; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; font-weight: bold; cursor: pointer;">Envoyer</button>
             </div>
+        </div>
+
+        <div class="card">
+            <h2>⏳ Actions en attente de validation</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">L'agent a proposé ces actions. Validez ou refusez-les.</p>
+            <div id="pendingActions" style="color: #94a3b8; font-size: 14px;">Aucune action en attente.</div>
         </div>
 
         <div class="card">
@@ -183,6 +191,48 @@
         document.getElementById("statUsers").innerText = "8";
         function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
 
+        // ===== ACTIONS EN ATTENTE =====
+        async function chargerPendingActions() {
+            var container = document.getElementById("pendingActions");
+            if (!container) return;
+            try {
+                var r = await fetch("/api/client/" + slug + "/pending-actions");
+                var data = await r.json();
+                if (data.ok && data.actions.length > 0) {
+                    container.innerHTML = data.actions.map(function(a) {
+                        return '<div class="pending-action-item">' +
+                            '<div style="color:#f59e0b; font-weight:bold; font-size:13px;">' + a.type + '</div>' +
+                            '<div style="color:#e0e6ed; font-size:13px; margin:8px 0; white-space:pre-wrap;">' + (a.payload.details || JSON.stringify(a.payload)) + '</div>' +
+                            '<div style="display:flex; gap:10px;">' +
+                            '<button onclick="validerAction(' + a.id + ')" style="background:#4ade80; color:#0a0e1a; border:0; padding:8px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">✅ Valider</button>' +
+                            '<button onclick="refuserAction(' + a.id + ')" style="background:#ef4444; color:#fff; border:0; padding:8px 16px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px;">❌ Refuser</button>' +
+                            '</div></div>';
+                    }).join("");
+                } else {
+                    container.innerHTML = "Aucune action en attente.";
+                }
+            } catch (e) { container.innerHTML = "Erreur de connexion."; }
+        }
+        async function validerAction(id) {
+            if (!confirm("Valider cette action ?")) return;
+            try {
+                var r = await fetch("/api/client/" + slug + "/pending-actions/" + id + "/validate", { method: "POST" });
+                var data = await r.json();
+                if (data.ok) { alert("✅ Action validée !"); chargerPendingActions(); }
+                else { alert("Erreur : " + data.error); }
+            } catch (e) { alert("Erreur de connexion."); }
+        }
+        async function refuserAction(id) {
+            if (!confirm("Refuser cette action ?")) return;
+            try {
+                var r = await fetch("/api/client/" + slug + "/pending-actions/" + id + "/reject", { method: "POST" });
+                var data = await r.json();
+                if (data.ok) { alert("✅ Action refusée."); chargerPendingActions(); }
+                else { alert("Erreur : " + data.error); }
+            } catch (e) { alert("Erreur de connexion."); }
+        }
+        chargerPendingActions();
+
         // ===== ASSISTANT CRM AGENT =====
         function askCRMExample(q) {
             document.getElementById("crm-input").value = q;
@@ -203,6 +253,7 @@
                 document.getElementById(loadingId).remove();
                 if (data.ok) {
                     history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;max-width:85%;white-space:pre-wrap;">' + data.reply + '</div>';
+                    chargerPendingActions();
                 } else {
                     history.innerHTML += '<div style="color:#f87171;font-size:12px;">Erreur : ' + data.error + '</div>';
                 }
@@ -247,7 +298,7 @@
                     mediaRecorder.start();
                     isRecording = true;
                     micBtn.innerHTML = "⏹️"; micBtn.style.background = "#ef4444"; micBtn.style.animation = "pulse 1.5s infinite";
-                } catch (err) { alert("Micro inaccessible. Vérifiez les permissions."); }
+                } catch (err) { alert("Micro inaccessible."); }
             } else {
                 mediaRecorder.stop();
                 mediaRecorder.stream.getTracks().forEach(t => t.stop());
@@ -260,21 +311,16 @@
         var currentQuote = null;
         var quotesHistory = [];
         try { quotesHistory = JSON.parse(localStorage.getItem("hatimedia_quotes_" + slug) || "[]"); } catch(e) { quotesHistory = []; }
-
         function sauvegarderQuote(q) {
             quotesHistory.unshift(Object.assign({}, q, { savedAt: new Date().toISOString() }));
             if (quotesHistory.length > 10) quotesHistory.pop();
             localStorage.setItem("hatimedia_quotes_" + slug, JSON.stringify(quotesHistory));
             renderQuotesHistory();
         }
-
         function renderQuotesHistory() {
             var container = document.getElementById("quotesHistory");
             if (!container) return;
-            if (quotesHistory.length === 0) {
-                container.innerHTML = "Aucun devis pour le moment.";
-                return;
-            }
+            if (quotesHistory.length === 0) { container.innerHTML = "Aucun devis pour le moment."; return; }
             container.innerHTML = quotesHistory.map(function(q, i) {
                 var itemsCount = q.items ? q.items.length : 0;
                 return '<div class="quote-history-item">' +
@@ -288,22 +334,18 @@
                     '</div></div>';
             }).join("");
         }
-
         function rechargerQuote(index) {
-            var q = quotesHistory[index];
-            if (!q) return;
+            var q = quotesHistory[index]; if (!q) return;
             document.getElementById("quoteInput").value = q.originalText || "";
             afficherDevis(q);
             window.scrollTo({ top: document.getElementById("quoteResult").offsetTop - 100, behavior: "smooth" });
         }
-
         function supprimerQuote(index) {
             if (!confirm("Supprimer ce devis de l'historique ?")) return;
             quotesHistory.splice(index, 1);
             localStorage.setItem("hatimedia_quotes_" + slug, JSON.stringify(quotesHistory));
             renderQuotesHistory();
         }
-
         async function genererDevis() {
             var text = document.getElementById("quoteInput").value.trim();
             if (!text) return alert("Tapez ou dictez une demande.");
@@ -318,7 +360,6 @@
                 afficherDevis(data.quote);
             } catch (e) { result.innerHTML = "❌ Erreur de connexion."; }
         }
-
         function afficherDevis(quote) {
             currentQuote = quote;
             var html = '<div style="background:#0a0e1a; padding:20px; border-radius:12px; border:1px solid #1f2937;">';
@@ -341,7 +382,6 @@
             html += '</div></div>';
             document.getElementById("quoteResult").innerHTML = html;
         }
-
         function copierDevis() {
             if (!currentQuote) return;
             var q = currentQuote;
@@ -353,7 +393,6 @@
             if (q.notes) text += "\nNotes : " + q.notes;
             navigator.clipboard.writeText(text).then(function() { alert("✅ Copié !"); });
         }
-
         function telechargerDevis() {
             if (!currentQuote) return;
             var q = currentQuote;
@@ -362,141 +401,4 @@
             if (q.client) html += '<p><strong>Client :</strong> ' + q.client + '</p>';
             html += '<p><strong>Date :</strong> ' + (q.date || new Date().toLocaleDateString('fr-FR')) + '</p>';
             if (q.items) {
-                html += '<table style="width:100%; border-collapse:collapse; margin-top:20px;"><tr><th style="border-bottom:1px solid #ccc; text-align:left; padding:8px;">Description</th><th style="border-bottom:1px solid #ccc;">Qté</th><th style="border-bottom:1px solid #ccc;">Prix</th><th style="border-bottom:1px solid #ccc;">Total</th></tr>';
-                q.items.forEach(function(i) { html += '<tr><td style="padding:8px;">' + i.description + '</td><td align="center">' + (i.quantite || "-") + '</td><td align="right">' + (i.prix_unitaire || "-") + '</td><td align="right">' + (i.total || "-") + '</td></tr>'; });
-                html += '</table>';
-            }
-            if (q.total_general) html += '<p style="margin-top:20px; font-size:18px;"><strong>Total : ' + q.total_general + '</strong></p>';
-            if (q.notes) html += '<p><em>' + q.notes + '</em></p>';
-            html += '</body></html>';
-            var blob = new Blob([html], { type: "text/html;charset=utf-8;" });
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement("a");
-            a.href = url;
-            a.download = "devis_" + (q.client || "client").replace(/\s+/g, "_") + "_" + new Date().toISOString().slice(0,10) + ".html";
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        function ouvrirEnvoiDevis() {
-            if (!currentQuote) return;
-            document.getElementById("quoteEmailTo").value = "";
-            document.getElementById("sendQuoteModal").classList.add("open");
-        }
-        function fermerEnvoiDevis() {
-            document.getElementById("sendQuoteModal").classList.remove("open");
-        }
-        async function envoyerDevisParEmail() {
-            var to = document.getElementById("quoteEmailTo").value.trim();
-            if (!to) return alert("Email manquant.");
-            if (!currentQuote) return;
-            try {
-                var r = await fetch("/api/client/" + slug + "/quote/send", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ quote: currentQuote, to: to })
-                });
-                var data = await r.json();
-                if (data.ok) { alert("✅ Devis envoyé !"); fermerEnvoiDevis(); }
-                else { alert("❌ Erreur : " + data.error); }
-            } catch (e) { alert("❌ Connexion impossible."); }
-        }
-
-        let quoteRecorder, quoteChunks = [], quoteRecording = false;
-        async function toggleQuoteMic() {
-            var btn = document.getElementById("quoteMicBtn");
-            if (!quoteRecording) {
-                try {
-                    var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    var mimeType = 'audio/webm';
-                    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'audio/mp4';
-                    quoteRecorder = new MediaRecorder(stream, { mimeType: mimeType });
-                    quoteRecorder.ondataavailable = function(e) { if (e.data.size > 0) quoteChunks.push(e.data); };
-                    quoteRecorder.onstop = async function() {
-                        var blob = new Blob(quoteChunks, { type: mimeType });
-                        quoteChunks = [];
-                        btn.innerHTML = "🎤 Dicter"; btn.style.background = "#334155";
-                        var formData = new FormData();
-                        var ext = mimeType.includes("mp4") ? "mp4" : "webm";
-                        formData.append("audio", blob, "note." + ext);
-                        document.getElementById("quoteResult").innerHTML = "⏳ Transcription en cours...";
-                        try {
-                            var r = await fetch("/api/client/" + slug + "/quote", { method: "POST", body: formData });
-                            var data = await r.json();
-                            if (!data.ok) { document.getElementById("quoteResult").innerHTML = "❌ " + data.error; return; }
-                            document.getElementById("quoteInput").value = data.transcription || "";
-                            data.quote.originalText = data.transcription || "";
-                            sauvegarderQuote(data.quote);
-                            afficherDevis(data.quote);
-                        } catch (e) { document.getElementById("quoteResult").innerHTML = "❌ Erreur."; }
-                    };
-                    quoteRecorder.start();
-                    quoteRecording = true;
-                    btn.innerHTML = "⏹️ Arrêter"; btn.style.background = "#ef4444";
-                } catch (e) { alert("Micro inaccessible."); }
-            } else {
-                quoteRecorder.stop();
-                quoteRecorder.stream.getTracks().forEach(function(t) { t.stop(); });
-                quoteRecording = false;
-            }
-        }
-
-        // ===== EMAILS =====
-        var emailsCache = [];
-        async function chargerEmails() {
-            var container = document.getElementById("emailsList");
-            container.innerHTML = "⏳ Lecture des emails en cours...";
-            try {
-                var r = await fetch("/api/client/" + slug + "/emails?limit=5");
-                var data = await r.json();
-                if (data.ok && data.emails && data.emails.length > 0) {
-                    emailsCache = data.emails;
-                    container.innerHTML = data.emails.map(function(e, i) {
-                        return '<div class="email-item"><div class="from">📧 ' + e.from + '<button class="btn-reply" onclick="ouvrirReponse(' + i + ')">✉️ Répondre</button></div><div class="subject">' + e.subject + '</div><div class="preview">' + e.body + '...</div></div>';
-                    }).join("");
-                } else if (data.ok && data.emails.length === 0) { container.innerHTML = "Aucun email trouvé."; }
-                else { container.innerHTML = "❌ " + (data.error || "Erreur de lecture."); }
-            } catch (e) { container.innerHTML = "❌ Erreur de connexion."; }
-        }
-        function ouvrirReponse(index) {
-            var email = emailsCache[index]; if (!email) return;
-            document.getElementById("replyTo").value = email.fromEmail || "";
-            document.getElementById("replySubject").value = "Re: " + (email.subject || "");
-            document.getElementById("replyBody").value = "";
-            document.getElementById("replyModal").classList.add("open");
-        }
-        function fermerReponse() { document.getElementById("replyModal").classList.remove("open"); }
-        async function envoyerReponse() {
-            var to = document.getElementById("replyTo").value.trim();
-            var subject = document.getElementById("replySubject").value.trim();
-            var body = document.getElementById("replyBody").value.trim();
-            if (!body) return alert("Le message est vide.");
-            try {
-                var r = await fetch("/api/client/" + slug + "/emails/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: to, subject: subject, body: body }) });
-                var data = await r.json();
-                if (data.ok) { alert("✅ Email envoyé !"); fermerReponse(); }
-                else { alert("❌ Erreur : " + data.error); }
-            } catch (e) { alert("❌ Connexion impossible."); }
-        }
-
-        fetch("/api/client/" + slug + "/recent-messages").then(r => r.json()).then(data => {
-            var container = document.getElementById("recentMessages");
-            if (data.ok && data.messages.length > 0) {
-                container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
-            } else { container.innerHTML = "Aucun message pour le moment."; }
-        });
-
-        fetch("/api/client/" + slug + "/contacts").then(r => r.json()).then(data => {
-            var container = document.getElementById("contactsList");
-            if (data.ok && data.contacts.length > 0) {
-                container.innerHTML = data.contacts.map(c => {
-                    let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
-                    return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
-                }).join("");
-            } else { container.innerHTML = "Aucun contact pour le moment."; }
-        });
-
-        renderQuotesHistory();
-    </script>
-</body>
-</html>
+                html += '<table style="width:100%; border-collapse:collapse; margin
