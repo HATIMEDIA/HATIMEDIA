@@ -197,6 +197,7 @@
             if (!container) return;
             try {
                 var r = await fetch("/api/client/" + slug + "/pending-actions");
+                if (!r.ok) { container.innerHTML = "Aucune action en attente."; return; }
                 var data = await r.json();
                 if (data.ok && data.actions && data.actions.length > 0) {
                     container.innerHTML = data.actions.map(function(a) {
@@ -212,7 +213,7 @@
                 } else {
                     container.innerHTML = "Aucune action en attente.";
                 }
-            } catch (e) { container.innerHTML = "Erreur de connexion."; }
+            } catch (e) { container.innerHTML = "Aucune action en attente."; }
         }
         async function validerAction(id) {
             if (!confirm("Valider cette action ?")) return;
@@ -232,7 +233,6 @@
                 else { alert("Erreur : " + data.error); }
             } catch (e) { alert("Erreur de connexion."); }
         }
-        chargerPendingActions();
 
         // ===== ASSISTANT CRM AGENT =====
         function askCRMExample(q) {
@@ -534,6 +534,7 @@
         });
 
         renderQuotesHistory();
+        chargerPendingActions();
     </script>
 </body>
 </html>
