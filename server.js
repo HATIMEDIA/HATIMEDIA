@@ -906,7 +906,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
                     return JSON.stringify(result.rows);
                 }
-                if (name === "proposer_devis") {
+                               if (name === "proposer_devis") {
                     const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
                     const response = await client.responses.create({
                         model: "gpt-4o",
@@ -915,12 +915,12 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     });
                     return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
                 }
-                               if (name === "proposer_action") {
-                   const result = await pool.query(
-    `INSERT INTO pending_actions (user_id, agent, action, payload, status) 
-     VALUES ($1, $2, $3, $4::jsonb, 'pending') RETURNING id`,
-    [clientInfo.id, "agent_crm", args.type_action, JSON.stringify({ details: args.details })]
-);
+                if (name === "proposer_action") {
+                    const result = await pool.query(
+                        `INSERT INTO pending_actions (user_id, agent, action, payload, status) 
+                         VALUES ($1, $2, $3, $4::jsonb, 'pending') RETURNING id`,
+                        [clientInfo.id, "agent_crm", args.type_action || "repondre_email", JSON.stringify({ details: args.details || "" })]
+                    );
                     return JSON.stringify({ ok: true, action_id: result.rows[0].id, message: "Action proposée à l'humain. Elle attend validation." });
                 }
                 return "Outil inconnu.";
@@ -946,10 +946,6 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                 - Si elle contient "propose une action", "préparer une action", "prévois" → appelle proposer_action. NE LIS PAS les emails pour ça. Stocke directement l'action.
                 - Ne réponds jamais "aucun email" sans avoir appelé lire_emails.
                 Quand tu appelles proposer_action, utilise type_action = "repondre_email" et details = le message complet à envoyer.`,
-
-
-                
-                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". Utilise les outils quand la demande correspond. Tu peux appeler proposer_action pour les actions à valider par l'humain.`,
                 tools: tools,
                 tool_choice: "auto",
                 input: inputMessages
@@ -979,8 +975,7 @@ app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req,
         const slug = req.params.slug;
         if (!req.file) return res.status(400).json({ ok: false, error: "Aucun audio reçu." });
 
-        // 1. On transcrit l'audio avec Whisper (OpenAI)
-       const audioFile = new File([req.file.buffer], req.file.originalname, { type: req.file.mimetype });
+        const audioFile = new File([req.file.buffer], req.file.originalname, { type: req.file.mimetype });
         
         const transcription = await client.audio.transcriptions.create({
             file: audioFile,
@@ -990,7 +985,6 @@ app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req,
 
         const texteDicte = transcription.text;
 
-        // 2. On demande à GPT de rédiger un compte-rendu propre
         const clientResult = await pool.query("SELECT name FROM clients WHERE slug = $1", [slug]);
         const clientName = clientResult.rows.length > 0 ? clientResult.rows[0].name : "l'entreprise";
 
@@ -1021,7 +1015,6 @@ app.get("/api/client/:slug/contacts", async (req, res) => {
         if (clientResult.rows.length === 0) return res.json({ ok: true, contacts: [] });
         const clientId = clientResult.rows[0].id;
 
-        // MODIFICATION ICI : On retire COALESCE pour que 'name' soit null si pas de nom
         const result = await pool.query(`
             SELECT u.name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction
             FROM users u
@@ -1047,7 +1040,6 @@ app.post("/webhook/twilio-sms", async (req, res) => {
     console.log(`SMS reçu de ${numeroExpediteur}: ${messageEntrant}`);
 
     try {
-        // 1. On envoie le message à l'IA de la Pizzeria Roma
         const response = await client.responses.create({
             model: "gpt-4o", 
             instructions: "Tu es l'assistant de la Pizzeria Roma. Réponds de manière brève et sympathique à ce SMS.",
@@ -1056,7 +1048,6 @@ app.post("/webhook/twilio-sms", async (req, res) => {
 
         const reponseIA = response.output_text;
 
-        // 2. On prépare l'envoi du SMS via l'API Twilio (sans librairie externe)
         const auth = Buffer.from(process.env.TWILIO_ACCOUNT_SID + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64");
         
         await fetch(`https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`, {
@@ -1077,26 +1068,7 @@ app.post("/webhook/twilio-sms", async (req, res) => {
         console.error("Erreur Twilio :", error);
     }
 
-    // On répond à Twilio pour lui dire qu'on a bien reçu le message
     res.status(200).send('<Response></Response>');
-});
-
-app.put("/api/super-admin/clients/:id", verifierToken, async (req, res) => {
-    try {
-        const { name, email, whatsapp_number } = req.body;
-        const result = await pool.query(
-            `UPDATE clients 
-             SET name = COALESCE($1, name), 
-                 email = COALESCE($2, email), 
-                 whatsapp_number = COALESCE($3, whatsapp_number)
-             WHERE id = $4 RETURNING *`,
-            [name, email, whatsapp_number, req.params.id]
-        );
-        if (result.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
-        res.json({ ok: true, client: result.rows[0] });
-    } catch (e) { 
-        res.status(500).json({ ok: false, error: e.message }); 
-    }
 });
 
 app.put("/api/super-admin/clients/:id", verifierToken, async (req, res) => {
@@ -1128,13 +1100,11 @@ app.get("/api/client/:slug/emails", async (req, res) => {
         const slug = req.params.slug;
         const limit = parseInt(req.query.limit) || 5;
 
-        // On récupère l'email du client (c'est lui qui reçoit les mails)
         const clientResult = await pool.query("SELECT email FROM clients WHERE slug = $1", [slug]);
         if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
         const email = clientResult.rows[0].email;
         if (!email) return res.status(400).json({ ok: false, error: "Ce client n'a pas d'email configuré." });
 
-        // On lit les derniers emails via IMAP
         const emails = await lireDerniersEmails(email, limit);
         res.json({ ok: true, emails: emails });
     } catch (e) {
@@ -1268,48 +1238,6 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
     }
 });
 
-
-app.post("/api/client/:slug/emails/reply", async (req, res) => {
-    try {
-        const slug = req.params.slug;
-        const { to, subject, body, inReplyTo } = req.body;
-        if (!to || !body) return res.status(400).json({ ok: false, error: "Destinataire ou message manquant." });
-
-        const clientResult = await pool.query("SELECT email, name FROM clients WHERE slug = $1", [slug]);
-        if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
-        const fromEmail = clientResult.rows[0].email;
-        if (!fromEmail) return res.status(400).json({ ok: false, error: "Ce client n'a pas d'email configuré." });
-
-        const { Resend } = require("resend");
-        const resend = new Resend(process.env.RESEND_API_KEY);
-
-        const emailData = {
-            from: "HATIMEDIA <onboarding@resend.dev>",
-            to: to,
-            replyTo: fromEmail,
-            subject: subject || "Réponse",
-            text: body
-        };
-        if (inReplyTo) {
-            emailData.headers = { "In-Reply-To": inReplyTo, "References": inReplyTo };
-        }
-
-        // ✅ Vérifie l'erreur Resend (sinon elle est silencieuse)
-        const { data, error } = await resend.emails.send(emailData);
-        if (error) {
-            console.error("❌ Resend a refusé :", error);
-            return res.status(400).json({ ok: false, error: error.message || "Resend a refusé l'envoi." });
-        }
-
-        console.log(`✅ Email envoyé via Resend à ${to} (id: ${data.id})`);
-        res.json({ ok: true, message: "Email envoyé.", id: data.id });
-
-    } catch (e) {
-        console.error("Erreur envoi email Resend :", e);
-        res.status(500).json({ ok: false, error: e.message });
-    }
-});
-
 // ========================================
 // VOCAL → DEVIS / COMMANDE STRUCTURÉE
 // ========================================
@@ -1334,7 +1262,6 @@ app.post("/api/client/:slug/quote", uploadAudio.single("audio"), async (req, res
         if (clientResult.rows.length === 0) return res.status(404).json({ ok: false, error: "Client introuvable." });
         const clientName = clientResult.rows[0].name;
 
-        // ✅ Date du jour réelle (fuseau Europe/Paris)
         const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 
         const response = await client.responses.create({
@@ -1366,7 +1293,6 @@ Ne mets aucun caractère en dehors du JSON.`,
             return res.status(500).json({ ok: false, error: "L'IA n'a pas renvoyé un JSON valide." });
         }
 
-        // ✅ Sécurité : on force la date du jour si l'IA s'est trompée
         quote.date = today;
 
         res.json({ ok: true, quote: quote, transcription: texte });
@@ -1376,7 +1302,6 @@ Ne mets aucun caractère en dehors du JSON.`,
         res.status(500).json({ ok: false, error: e.message });
     }
 });
-
 
 // ========================================
 // ENVOYER UN DEVIS PAR EMAIL
@@ -1436,7 +1361,6 @@ app.post("/api/client/:slug/quote/send", async (req, res) => {
 });
 
 // ========================================
-// ========================================
 // ACTIONS EN ATTENTE (VALIDATION HUMAINE)
 // ========================================
 app.get("/api/client/:slug/pending-actions", async (req, res) => {
@@ -1446,37 +1370,45 @@ app.get("/api/client/:slug/pending-actions", async (req, res) => {
         if (clientResult.rows.length === 0) return res.json({ ok: true, actions: [] });
         const clientId = clientResult.rows[0].id;
         const result = await pool.query(
-            `SELECT id, agent, action, "charge utile" as payload, statut, "créé_à" as created_at 
+            `SELECT id, agent, action, payload, status, status AS statut, created_at 
              FROM pending_actions 
-             WHERE user_id = $1 AND statut = 'en attente' 
-             ORDER BY "créé_à" DESC LIMIT 20`,
+             WHERE user_id = $1 AND status = 'pending' 
+             ORDER BY created_at DESC LIMIT 20`,
             [clientId]
         );
         res.json({ ok: true, actions: result.rows });
-    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+    } catch (e) {
+        console.error("Erreur pending-actions :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
 });
 
 app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
     try {
         const { id } = req.params;
         const result = await pool.query(
-            `SELECT * FROM pending_actions WHERE id = $1 AND statut = 'en attente'`,
+            `SELECT * FROM pending_actions WHERE id = $1 AND status = 'pending'`,
             [id]
         );
         if (result.rows.length === 0) return res.status(404).json({ ok: false, error: "Action introuvable ou déjà traitée." });
-        await pool.query(`UPDATE pending_actions SET statut = 'validée' WHERE id = $1`, [id]);
+        await pool.query(`UPDATE pending_actions SET status = 'confirmed' WHERE id = $1`, [id]);
         res.json({ ok: true, message: "Action validée.", action: result.rows[0] });
-    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+    } catch (e) {
+        console.error("Erreur validate :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
 });
 
 app.post("/api/client/:slug/pending-actions/:id/reject", async (req, res) => {
     try {
         const { id } = req.params;
-        await pool.query(`UPDATE pending_actions SET statut = 'refusée' WHERE id = $1`, [id]);
+        await pool.query(`DELETE FROM pending_actions WHERE id = $1`, [id]);
         res.json({ ok: true, message: "Action refusée." });
-    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+    } catch (e) {
+        console.error("Erreur reject :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
 });
-
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
