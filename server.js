@@ -1385,14 +1385,78 @@ app.get("/api/client/:slug/pending-actions", async (req, res) => {
 
 app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
     try {
-        const { id } = req.params;
+        const { slug, id } = req.params;
         const result = await pool.query(
             `SELECT * FROM pending_actions WHERE id = $1 AND status = 'pending'`,
             [id]
         );
-        if (result.rows.length === 0) return res.status(404).json({ ok: false, error: "Action introuvable ou déjà traitée." });
+        if (result.rows.length === 0) {
+            return res.status(404).json({ ok: false, error: "Action introuvable ou déjà traitée." });
+        }
+
+        const actionRow = result.rows[0];
+        const payload = actionRow.payload || {};
+        const body = payload.details || payload.message || payload.body || "";
+        let to = payload.to || payload.email || null;
+
+        // 1. Chercher un email écrit directement dans le texte
+        if (!to) {
+            const emailMatch = body.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/i);
+            if (emailMatch) to = emailMatch[0];
+        }
+
+        // 2. Sinon chercher dans les contacts du client
+        if (!to) {
+            const contactsRes = await pool.query(`
+                SELECT DISTINCT u.name, u.email
+                FROM users u
+                JOIN conversations c ON c.user_id = u.id
+                WHERE c.client_id = $1 AND u.email IS NOT NULL AND u.email <> ''
+            `, [actionRow.user_id]);
+
+            const lowerBody = body.toLowerCase();
+            const found = contactsRes.rows.find(u =>
+                (u.name && lowerBody.includes(u.name.toLowerCase())) ||
+                (u.email && lowerBody.includes(u.email.toLowerCase()))
+            );
+            if (found) to = found.email;
+        }
+
+        // 3. Si c'est une réponse email, on envoie réellement via Resend
+        if (actionRow.action === "repondre_email") {
+            if (!to) {
+                return res.status(400).json({
+                    ok: false,
+                    error: "Aucun email trouvé pour ce destinataire. Recommencez en écrivant l'adresse email dans votre demande (ex: dupont@exemple.com)."
+                });
+            }
+
+            const clientRes = await pool.query("SELECT email, name FROM clients WHERE slug = $1", [slug]);
+            const fromEmail = clientRes.rows.length > 0 ? clientRes.rows[0].email : null;
+            const clientName = clientRes.rows.length > 0 ? clientRes.rows[0].name : "Votre établissement";
+
+            const { Resend } = require("resend");
+            const resend = new Resend(process.env.RESEND_API_KEY);
+
+            const { data, error } = await resend.emails.send({
+                from: "HATIMEDIA <contact@send.hatimedia.fr>",
+                to: to,
+                replyTo: fromEmail || undefined,
+                subject: "Réponse de " + clientName,
+                text: body
+            });
+
+            if (error) {
+                console.error("❌ Resend a refusé :", error);
+                return res.status(400).json({ ok: false, error: error.message || "Resend a refusé l'envoi." });
+            }
+
+            console.log("✅ Email validé et envoyé à " + to + " (id: " + data.id + ")");
+        }
+
         await pool.query(`UPDATE pending_actions SET status = 'confirmed' WHERE id = $1`, [id]);
-        res.json({ ok: true, message: "Action validée.", action: result.rows[0] });
+        res.json({ ok: true, message: "Action validée et exécutée.", action: actionRow });
+
     } catch (e) {
         console.error("Erreur validate :", e);
         res.status(500).json({ ok: false, error: e.message });
