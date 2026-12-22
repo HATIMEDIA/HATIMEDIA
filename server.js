@@ -1430,5 +1430,43 @@ app.post("/api/client/:slug/quote/send", async (req, res) => {
         res.status(500).json({ ok: false, error: e.message });
     }
 });
+
+// ========================================
+// ACTIONS EN ATTENTE (VALIDATION HUMAINE)
+// ========================================
+app.get("/api/client/:slug/pending-actions", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        const clientResult = await pool.query("SELECT id FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) return res.json({ ok: true, actions: [] });
+        const clientId = clientResult.rows[0].id;
+        const result = await pool.query(
+            "SELECT * FROM pending_actions WHERE client_id = $1 AND status = 'pending' ORDER BY created_at DESC LIMIT 20",
+            [clientId]
+        );
+        res.json({ ok: true, actions: result.rows });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
+    try {
+        const { id } = req.params;
+        const result = await pool.query("SELECT * FROM pending_actions WHERE id = $1 AND status = 'pending'", [id]);
+        if (result.rows.length === 0) return res.status(404).json({ ok: false, error: "Action introuvable ou déjà traitée." });
+        const action = result.rows[0];
+        await pool.query("UPDATE pending_actions SET status = 'validated', validated_at = NOW() WHERE id = $1", [id]);
+        res.json({ ok: true, message: "Action validée.", action: action });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+app.post("/api/client/:slug/pending-actions/:id/reject", async (req, res) => {
+    try {
+        const { id } = req.params;
+        await pool.query("UPDATE pending_actions SET status = 'rejected', validated_at = NOW() WHERE id = $1", [id]);
+        res.json({ ok: true, message: "Action refusée." });
+    } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => console.log("Serveur démarré sur le port " + PORT));
