@@ -938,6 +938,17 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
             iterations++;
             const response = await client.responses.create({
                 model: "gpt-4o",
+                instructions: `Tu es l'assistant CRM de "${clientInfo.name}". 
+                Règles strictes :
+                - Si la question contient "email" ou "mail" → appelle lire_emails.
+                - Si elle contient "contact" ou "qui m'a écrit" → appelle lire_contacts.
+                - Si elle contient "devis" ou "commande" → appelle proposer_devis.
+                - Si elle contient "propose une action", "préparer une action", "prévois" → appelle proposer_action. NE LIS PAS les emails pour ça. Stocke directement l'action.
+                - Ne réponds jamais "aucun email" sans avoir appelé lire_emails.
+                Quand tu appelles proposer_action, utilise type_action = "repondre_email" et details = le message complet à envoyer.`,
+
+
+                
                 instructions: `Tu es l'assistant CRM de "${clientInfo.name}". Utilise les outils quand la demande correspond. Tu peux appeler proposer_action pour les actions à valider par l'humain.`,
                 tools: tools,
                 tool_choice: "auto",
