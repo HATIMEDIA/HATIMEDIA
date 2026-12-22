@@ -915,15 +915,17 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     });
                     return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
                 }
-                if (name === "proposer_action") {
+                               if (name === "proposer_action") {
                     const result = await pool.query(
-                        "INSERT INTO pending_actions (client_id, type, payload) VALUES ($1, $2, $3) RETURNING id",
-                        [clientInfo.id, args.type_action, JSON.stringify({ details: args.details })]
+                        `INSERT INTO pending_actions (user_id, agent, action, "charge utile", statut) 
+                         VALUES ($1, $2, $3, $4, 'en attente') RETURNING id`,
+                        [clientInfo.id, "agent_crm", args.type_action, JSON.stringify({ details: args.details })]
                     );
                     return JSON.stringify({ ok: true, action_id: result.rows[0].id, message: "Action proposée à l'humain. Elle attend validation." });
                 }
                 return "Outil inconnu.";
             } catch (err) {
+                console.error("❌ Erreur outil " + name + " :", err);
                 return JSON.stringify({ error: err.message });
             }
         }
