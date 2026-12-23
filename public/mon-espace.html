@@ -115,6 +115,20 @@
         </div>
 
         <div class="card">
+            <h2>📎 Envoyer un vrai PDF (facture / document)</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Choisissez un fichier PDF sur votre appareil et entrez l'email du destinataire. Il apparaîtra dans « Actions en attente de validation ».</p>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <input type="email" id="pdf-to" placeholder="Email destinataire (ex: hatimedia31@gmail.com)" style="padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <label for="pdf-file" class="quote-btn-mic" style="cursor: pointer; display: inline-block;">📎 Joindre un PDF</label>
+                    <input type="file" id="pdf-file" accept="application/pdf" style="display: none;">
+                    <span id="pdf-file-name" style="color: #94a3b8; font-size: 13px;">Aucun fichier sélectionné</span>
+                    <button type="button" onclick="envoyerPdfEnValidation()" class="quote-btn">Envoyer en validation</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
             <h2>📝 Créer un devis / une commande</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Dictez ou tapez votre demande. L'IA structure le document.</p>
             <textarea id="quoteInput" placeholder="Ex : 3 pizzas margherita, 2 lasagnes, pour M. Dupont"></textarea>
@@ -190,6 +204,58 @@
         document.getElementById("statMsg").innerText = "45";
         document.getElementById("statUsers").innerText = "8";
         function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
+
+        // ===== ENVOI DE VRAI PDF =====
+        var pdfBase64Selectionne = null;
+        var pdfNomSelectionne = null;
+        document.getElementById("pdf-file")?.addEventListener("change", function(e) {
+            var file = e.target.files[0];
+            var span = document.getElementById("pdf-file-name");
+            if (!file) {
+                pdfBase64Selectionne = null;
+                pdfNomSelectionne = null;
+                if (span) span.textContent = "Aucun fichier sélectionné";
+                return;
+            }
+            pdfNomSelectionne = file.name;
+            if (span) span.textContent = file.name;
+            var reader = new FileReader();
+            reader.onload = function() {
+                pdfBase64Selectionne = reader.result.split(",")[1];
+            };
+            reader.readAsDataURL(file);
+        });
+        async function envoyerPdfEnValidation() {
+            var to = document.getElementById("pdf-to").value.trim();
+            if (!to) return alert("Indiquez l'email destinataire.");
+            if (!pdfBase64Selectionne) return alert("Choisissez un fichier PDF.");
+            try {
+                var r = await fetch("/api/client/" + slug + "/pending-actions/pdf", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        to: to,
+                        details: "Envoi du document " + pdfNomSelectionne + " à " + to,
+                        pdfBase64: pdfBase64Selectionne,
+                        pdfName: pdfNomSelectionne
+                    })
+                });
+                var data = await r.json();
+                if (data.ok) {
+                    alert("✅ PDF ajouté dans Actions en attente ! Cliquez sur Valider.");
+                    document.getElementById("pdf-to").value = "";
+                    document.getElementById("pdf-file").value = "";
+                    document.getElementById("pdf-file-name").textContent = "Aucun fichier sélectionné";
+                    pdfBase64Selectionne = null;
+                    pdfNomSelectionne = null;
+                    chargerPendingActions();
+                } else {
+                    alert("❌ Erreur : " + data.error);
+                }
+            } catch (e) {
+                alert("❌ Erreur de connexion.");
+            }
+        }
 
         // ===== ACTIONS EN ATTENTE =====
         async function chargerPendingActions() {
