@@ -906,7 +906,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
                     return JSON.stringify(result.rows);
                 }
-                               if (name === "proposer_devis") {
+                                   if (name === "proposer_devis") {
                     const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
                     const response = await client.responses.create({
                         model: "gpt-4o",
@@ -915,17 +915,28 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     });
                     return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
                 }
-                                if (name === "proposer_action") {
-                    const texteComplet = (args.details || "") + " " + (typeof question !== "undefined" ? question : "");
+
+                if (name === "proposer_action") {
+                    const details = args.details || "";
+                    const texteComplet = details + " " + (typeof question !== "undefined" ? question : "");
                     const emailMatch = texteComplet.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/i);
                     const destinataire = emailMatch ? emailMatch[0] : null;
 
                     const result = await pool.query(
                         `INSERT INTO pending_actions (user_id, agent, action, payload, status) 
                          VALUES ($1, $2, $3, $4::jsonb, 'pending') RETURNING id`,
-                        [clientInfo.id, "agent_crm", args.type_action || "repondre_email", JSON.stringify({ details: args.details || "", to: destinataire })]
+                        [
+                            clientInfo.id,
+                            "agent_crm",
+                            args.type_action || "repondre_email",
+                            JSON.stringify({ details: details, to: destinataire })
+                        ]
                     );
-                    return JSON.stringify({ ok: true, action_id: result.rows[0].id, message: "Action proposée à l'humain. Elle attend validation." });
+                    return JSON.stringify({
+                        ok: true,
+                        action_id: result.rows[0].id,
+                        message: "Action proposée à l'humain. Elle attend validation."
+                    });
                 }
                 return "Outil inconnu.";
             } catch (err) {
@@ -971,6 +982,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
         res.status(500).json({ ok: false, error: e.message });
     }
 });
+
 const uploadAudio = multer({ storage: multer.memoryStorage() });
 
 // Route pour la dictée vocale
@@ -1403,13 +1415,11 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
         const body = payload.details || payload.message || payload.body || "";
         let to = payload.to || payload.email || null;
 
-        // 1. Chercher un email écrit directement dans le texte
         if (!to) {
             const emailMatch = body.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/i);
             if (emailMatch) to = emailMatch[0];
         }
 
-        // 2. Sinon chercher dans les contacts du client
         if (!to) {
             const contactsRes = await pool.query(`
                 SELECT DISTINCT u.name, u.email
@@ -1426,12 +1436,11 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             if (found) to = found.email;
         }
 
-        // 3. Si c'est une réponse email, on envoie réellement via Resend
         if (actionRow.action === "repondre_email") {
             if (!to) {
                 return res.status(400).json({
                     ok: false,
-                    error: "Aucun email trouvé pour ce destinataire. Recommencez en écrivant l'adresse email dans votre demande (ex: dupont@exemple.com)."
+                    error: "Aucun email trouvé pour ce destinataire. Recommencez en écrivant l'adresse email dans votre demande."
                 });
             }
 
