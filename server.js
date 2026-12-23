@@ -1451,11 +1451,25 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
 
-            // Fonction qui crée le PDF en mémoire
+                       // Fonction qui crée le PDF en mémoire
             const createFacturePdf = (titre, contenu) => {
                 const clean = (s) => String(s || "")
+                    // Remplace les caractères spéciaux (et éventuels caractères déjà abîmés)
+                    .replace(/â‚¬|â‹|€/g, "EUR")
+                    .replace(/â€™|â€˜|[’‘]/g, "'")
+                    .replace(/â€œ|â€|[“”]/g, '"')
+                    .replace(/°/g, " deg")
+                    .replace(/œ/g, "oe")
+                    .replace(/Œ/g, "OE")
+                    // Enlève les accents
                     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                    .replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+                    // Supprime tout caractère non-ASCII restant (évite â, â‹, etc.)
+                    .replace(/[^\x20-\x7E\n\r]/g, "")
+                    // Échappe pour le PDF
+                    .replace(/\\/g, "\\\\")
+                    .replace(/\(/g, "\\(")
+                    .replace(/\)/g, "\\)");
+
                 const lignes = String(contenu || "").match(/.{1,80}(\s|$)/g) || [String(contenu || "")];
                 let y = 750;
                 let stream = `BT /F1 16 Tf 50 ${y} Td (${clean(titre)}) Tj ET\n`;
