@@ -1393,7 +1393,7 @@ app.get("/api/client/:slug/pending-actions", async (req, res) => {
             [clientId]
         );
 
-        // On retire le PDF lourd (base64) de la liste pour ne pas ralentir l'affichage
+        // On masque le contenu lourd du PDF pour ne pas ralentir la page
         const actions = result.rows.map(row => {
             const p = { ...(row.payload || {}) };
             delete p.pdfBase64;
@@ -1407,7 +1407,7 @@ app.get("/api/client/:slug/pending-actions", async (req, res) => {
     }
 });
 
-// Route pour créer une action avec un vrai PDF choisi depuis le bouton
+// Nouvelle route pour recevoir un vrai PDF depuis le bouton
 app.post("/api/client/:slug/pending-actions/pdf", async (req, res) => {
     try {
         const slug = req.params.slug;
@@ -1495,7 +1495,7 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
 
-            // Fonction qui crée le PDF en mémoire (secours si aucun PDF joint)
+            // PDF de secours si aucun vrai PDF n'est joint
             const createFacturePdf = (titre, contenu) => {
                 const clean = (s) => String(s || "")
                     .replace(/â‚¬|â‹|€/g, "EUR")
@@ -1544,29 +1544,16 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
                 return Buffer.from(pdf, "utf8");
             };
 
-            const fs = require("fs");
-            const path = require("path");
             let attachments = [];
 
-            // 1) Si un vrai PDF a été joint via le bouton (stocké en base)
+            // 1) Vrai PDF envoyé depuis le bouton
             if (payload.pdfBase64) {
                 attachments = [{
                     filename: payload.pdfName || "facture.pdf",
                     content: payload.pdfBase64
                 }];
-            }
-            // 2) Sinon si une facture est dans le dossier ./factures/ (GitHub)
-            else if (payload.pdfFilename) {
-                const filePath = path.join(__dirname, "factures", payload.pdfFilename);
-                if (fs.existsSync(filePath)) {
-                    attachments = [{
-                        filename: payload.pdfFilename,
-                        content: fs.readFileSync(filePath).toString("base64")
-                    }];
-                }
-            }
-            // 3) Sinon on génère le PDF texte automatique
-            if (attachments.length === 0) {
+            } else {
+                // 2) Sinon PDF texte automatique
                 const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
                 attachments = [{
                     filename: "facture.pdf",
