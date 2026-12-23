@@ -1451,7 +1451,46 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
 
-                        const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
+            // Fonction qui crée le PDF en mémoire
+            const createFacturePdf = (titre, contenu) => {
+                const clean = (s) => String(s || "")
+                    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                    .replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+                const lignes = String(contenu || "").match(/.{1,80}(\s|$)/g) || [String(contenu || "")];
+                let y = 750;
+                let stream = `BT /F1 16 Tf 50 ${y} Td (${clean(titre)}) Tj ET\n`;
+                y -= 30;
+                for (const ligne of lignes) {
+                    const l = ligne.replace(/\n/g, "").trim();
+                    if (l) {
+                        stream += `BT /F1 11 Tf 50 ${y} Td (${clean(l)}) Tj ET\n`;
+                        y -= 18;
+                        if (y < 50) break;
+                    }
+                }
+                const objs = [
+                    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+                    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+                    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+                    `4 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream\nendobj\n`,
+                    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+                ];
+                let pdf = "%PDF-1.4\n";
+                const offsets = [0];
+                for (const o of objs) {
+                    offsets.push(Buffer.byteLength(pdf));
+                    pdf += o;
+                }
+                const xrefPos = Buffer.byteLength(pdf);
+                pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+                for (let i = 1; i < offsets.length; i++) {
+                    pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+                }
+                pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+                return Buffer.from(pdf, "utf8");
+            };
+
+            const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
 
             const { data, error } = await resend.emails.send({
                 from: "HATIMEDIA <contact@hatimedia.fr>",
