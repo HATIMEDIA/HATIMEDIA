@@ -1451,12 +1451,20 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
 
+                        const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
+
             const { data, error } = await resend.emails.send({
                 from: "HATIMEDIA <contact@hatimedia.fr>",
                 to: to,
                 replyTo: fromEmail || undefined,
                 subject: "Réponse de " + clientName,
-                text: body
+                text: body,
+                attachments: [
+                    {
+                        filename: "facture.pdf",
+                        content: pdfBuffer.toString("base64")
+                    }
+                ]
             });
 
             if (error) {
