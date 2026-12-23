@@ -1392,9 +1392,53 @@ app.get("/api/client/:slug/pending-actions", async (req, res) => {
              ORDER BY created_at DESC LIMIT 20`,
             [clientId]
         );
-        res.json({ ok: true, actions: result.rows });
+
+        // On retire le PDF lourd (base64) de la liste pour ne pas ralentir l'affichage
+        const actions = result.rows.map(row => {
+            const p = { ...(row.payload || {}) };
+            delete p.pdfBase64;
+            return { ...row, payload: p };
+        });
+
+        res.json({ ok: true, actions: actions });
     } catch (e) {
         console.error("Erreur pending-actions :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+// Route pour créer une action avec un vrai PDF choisi depuis le bouton
+app.post("/api/client/:slug/pending-actions/pdf", async (req, res) => {
+    try {
+        const slug = req.params.slug;
+        const { to, details, pdfBase64, pdfName } = req.body;
+
+        if (!to || !pdfBase64) {
+            return res.status(400).json({ ok: false, error: "Email destinataire ou PDF manquant." });
+        }
+
+        const clientResult = await pool.query("SELECT id FROM clients WHERE slug = $1", [slug]);
+        if (clientResult.rows.length === 0) {
+            return res.status(404).json({ ok: false, error: "Client introuvable." });
+        }
+        const clientId = clientResult.rows[0].id;
+
+        const payload = {
+            details: details || ("Envoi du document " + (pdfName || "facture.pdf") + " à " + to),
+            to: to,
+            pdfBase64: pdfBase64,
+            pdfName: pdfName || "facture.pdf"
+        };
+
+        const result = await pool.query(
+            `INSERT INTO pending_actions (user_id, agent, action, payload, status)
+             VALUES ($1, $2, $3, $4::jsonb, 'pending') RETURNING id`,
+            [clientId, "agent_crm", "repondre_email", JSON.stringify(payload)]
+        );
+
+        res.json({ ok: true, action_id: result.rows[0].id, message: "PDF prêt à être validé." });
+    } catch (e) {
+        console.error("Erreur pending-actions/pdf :", e);
         res.status(500).json({ ok: false, error: e.message });
     }
 });
@@ -1451,21 +1495,17 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
 
-                       // Fonction qui crée le PDF en mémoire
+            // Fonction qui crée le PDF en mémoire (secours si aucun PDF joint)
             const createFacturePdf = (titre, contenu) => {
                 const clean = (s) => String(s || "")
-                    // Remplace les caractères spéciaux (et éventuels caractères déjà abîmés)
                     .replace(/â‚¬|â‹|€/g, "EUR")
                     .replace(/â€™|â€˜|[’‘]/g, "'")
                     .replace(/â€œ|â€|[“”]/g, '"')
                     .replace(/°/g, " deg")
                     .replace(/œ/g, "oe")
                     .replace(/Œ/g, "OE")
-                    // Enlève les accents
                     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                    // Supprime tout caractère non-ASCII restant (évite â, â‹, etc.)
                     .replace(/[^\x20-\x7E\n\r]/g, "")
-                    // Échappe pour le PDF
                     .replace(/\\/g, "\\\\")
                     .replace(/\(/g, "\\(")
                     .replace(/\)/g, "\\)");
@@ -1504,7 +1544,35 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
                 return Buffer.from(pdf, "utf8");
             };
 
-            const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
+            const fs = require("fs");
+            const path = require("path");
+            let attachments = [];
+
+            // 1) Si un vrai PDF a été joint via le bouton (stocké en base)
+            if (payload.pdfBase64) {
+                attachments = [{
+                    filename: payload.pdfName || "facture.pdf",
+                    content: payload.pdfBase64
+                }];
+            }
+            // 2) Sinon si une facture est dans le dossier ./factures/ (GitHub)
+            else if (payload.pdfFilename) {
+                const filePath = path.join(__dirname, "factures", payload.pdfFilename);
+                if (fs.existsSync(filePath)) {
+                    attachments = [{
+                        filename: payload.pdfFilename,
+                        content: fs.readFileSync(filePath).toString("base64")
+                    }];
+                }
+            }
+            // 3) Sinon on génère le PDF texte automatique
+            if (attachments.length === 0) {
+                const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
+                attachments = [{
+                    filename: "facture.pdf",
+                    content: pdfBuffer.toString("base64")
+                }];
+            }
 
             const { data, error } = await resend.emails.send({
                 from: "HATIMEDIA <contact@hatimedia.fr>",
@@ -1512,12 +1580,7 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
                 replyTo: fromEmail || undefined,
                 subject: "Réponse de " + clientName,
                 text: body,
-                attachments: [
-                    {
-                        filename: "facture.pdf",
-                        content: pdfBuffer.toString("base64")
-                    }
-                ]
+                attachments: attachments
             });
 
             if (error) {
