@@ -915,11 +915,15 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     });
                     return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
                 }
-                if (name === "proposer_action") {
+                                if (name === "proposer_action") {
+                    const texteComplet = (args.details || "") + " " + (typeof question !== "undefined" ? question : "");
+                    const emailMatch = texteComplet.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/i);
+                    const destinataire = emailMatch ? emailMatch[0] : null;
+
                     const result = await pool.query(
                         `INSERT INTO pending_actions (user_id, agent, action, payload, status) 
                          VALUES ($1, $2, $3, $4::jsonb, 'pending') RETURNING id`,
-                        [clientInfo.id, "agent_crm", args.type_action || "repondre_email", JSON.stringify({ details: args.details || "" })]
+                        [clientInfo.id, "agent_crm", args.type_action || "repondre_email", JSON.stringify({ details: args.details || "", to: destinataire })]
                     );
                     return JSON.stringify({ ok: true, action_id: result.rows[0].id, message: "Action proposée à l'humain. Elle attend validation." });
                 }
