@@ -1229,7 +1229,7 @@ app.post("/api/client/:slug/emails/reply", async (req, res) => {
         const resend = new Resend(process.env.RESEND_API_KEY);
 
         const emailData = {
-            from: "HATIMEDIA <contact@send.hatimedia.fr>",
+            from: "HATIMEDIA <contact@hatimedia.fr>",
             to: to,
             replyTo: fromEmail,
             subject: subject || "Réponse",
@@ -1355,7 +1355,7 @@ app.post("/api/client/:slug/quote/send", async (req, res) => {
         html += '</div>';
 
         const emailData = {
-            from: "HATIMEDIA <contact@send.hatimedia.fr>",
+            from: "HATIMEDIA <contact@hatimedia.fr>",
             to: to,
             subject: "📝 " + (quote.type || "Devis").toUpperCase() + " — " + clientName,
             html: html
@@ -1452,7 +1452,7 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             const resend = new Resend(process.env.RESEND_API_KEY);
 
             const { data, error } = await resend.emails.send({
-                from: "HATIMEDIA <contact@send.hatimedia.fr>",
+                from: "HATIMEDIA <contact@hatimedia.fr>",
                 to: to,
                 replyTo: fromEmail || undefined,
                 subject: "Réponse de " + clientName,
