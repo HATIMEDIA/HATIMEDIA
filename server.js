@@ -1494,8 +1494,10 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
 
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
+            const fs = require("fs");
+            const path = require("path");
 
-            // PDF de secours si aucun vrai PDF n'est joint
+            // Génération PDF de secours si aucun fichier trouvé
             const createFacturePdf = (titre, contenu) => {
                 const clean = (s) => String(s || "")
                     .replace(/â‚¬|â‹|€/g, "EUR")
@@ -1546,14 +1548,39 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
 
             let attachments = [];
 
-            // 1) Vrai PDF envoyé depuis le bouton
+            // 1) Si un PDF a été uploadé via le bouton
             if (payload.pdfBase64) {
                 attachments = [{
                     filename: payload.pdfName || "facture.pdf",
                     content: payload.pdfBase64
                 }];
-            } else {
-                // 2) Sinon PDF texte automatique
+            }
+            // 2) Sinon on cherche un fichier .pdf mentionné dans la demande ou dans payload.pdfFilename
+            else {
+                let pdfFileName = payload.pdfFilename || null;
+
+                if (!pdfFileName) {
+                    // Cherche un nom du type "facture-12.pdf" dans le texte
+                    const matchPdf = body.match(/([a-zA-Z0-9._-]+\.pdf)/i);
+                    if (matchPdf) pdfFileName = matchPdf[1];
+                }
+
+                if (pdfFileName) {
+                    // Sécurité : on empêche d'aller chercher en dehors du dossier factures/
+                    const safeName = path.basename(pdfFileName);
+                    const filePath = path.join(__dirname, "factures", safeName);
+
+                    if (fs.existsSync(filePath)) {
+                        attachments = [{
+                            filename: safeName,
+                            content: fs.readFileSync(filePath).toString("base64")
+                        }];
+                    }
+                }
+            }
+
+            // 3) Si toujours rien trouvé, on génère le PDF texte automatique
+            if (attachments.length === 0) {
                 const pdfBuffer = createFacturePdf("Facture / Document - " + clientName, body);
                 attachments = [{
                     filename: "facture.pdf",
