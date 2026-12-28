@@ -22,6 +22,33 @@ const app = express();
 app.use(express.json({ limit: '50mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
+// ========================================
+// SÉCURITÉ — ACCÈS ESPACE CLIENT PAR TOKEN
+// ========================================
+app.use("/api/client", async (req, res, next) => {
+    try {
+        const parts = req.path.split("/").filter(Boolean);
+        const slug = parts[0];
+        if (!slug) return res.status(400).json({ ok: false, error: "Slug manquant." });
+
+        const token = req.query.token || req.headers["x-client-token"];
+        if (!token) return res.status(401).json({ ok: false, error: "Token d'accès manquant." });
+
+        const r = await pool.query(
+            "SELECT id FROM clients WHERE slug = $1 AND access_token = $2",
+            [slug, token]
+        );
+        if (r.rows.length === 0) {
+            return res.status(403).json({ ok: false, error: "Accès refusé." });
+        }
+
+        req.clientId = r.rows[0].id;
+        next();
+    } catch (e) {
+        console.error("Erreur auth client :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
 
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const pool = new Pool({ connectionString: "postgresql://neondb_owner:npg_Mgj98WxFaJUY@ep-rapid-silence-b2r6id56-pooler.c-6.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require", ssl: { rejectUnauthorized: false } });
