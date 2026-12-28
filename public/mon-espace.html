@@ -8,14 +8,15 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0a0e1a; color: #e0e6ed; padding: 40px 20px; }
         .container { max-width: 800px; margin: 0 auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #1f2937; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #1f2937; gap: 15px; flex-wrap: wrap; }
         .header h1 { font-size: 28px; background: linear-gradient(90deg, #4ade80, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .logout { color: #f87171; text-decoration: none; font-weight: bold; }
+        .header-links { display: flex; gap: 15px; align-items: center; }
+        .logout { color: #f87171; text-decoration: none; font-weight: bold; background: none; border: 0; cursor: pointer; font-size: 14px; }
+        .logout-secondary { color: #94a3b8; text-decoration: none; font-weight: bold; font-size: 14px; }
         .card { background: #111827; border: 1px solid #1f2937; border-radius: 20px; padding: 30px; margin-bottom: 20px; }
         .card h2 { font-size: 20px; margin-bottom: 20px; color: #38bdf8; }
         .plan-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 20px; }
         .plan-free { background: #334155; color: #cbd5e1; }
-        .plan-premium { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
         .stat-box { background: #0a0e1a; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; text-align: center; }
         .stat-box .num { font-size: 28px; font-weight: bold; color: #4ade80; }
@@ -24,7 +25,6 @@
         .btn-primary { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
         .btn-email { background: #38bdf8; color: #0a0e1a; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; border: 0; font-size: 13px; }
         .btn-reply { background: #4ade80; color: #0a0e1a; padding: 5px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; border: 0; font-size: 12px; margin-left: 8px; }
-        .btn-reply:hover { background: #38bdf8; }
         .footer { text-align: center; margin-top: 40px; color: #64748b; font-size: 12px; }
         .contact-item { background: #0a0e1a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
         .email-item { background: #0a0e1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #1f2937; }
@@ -56,9 +56,18 @@
         .quote-history-item .info .meta { color: #64748b; font-size: 12px; margin-top: 2px; }
         .pending-action-item { background: #0a0e1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #f59e0b; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+
+        .login-overlay { display: none; position: fixed; inset: 0; background: #0a0e1a; z-index: 20000; align-items: center; justify-content: center; padding: 20px; }
+        .login-overlay.open { display: flex; }
+        .login-box { background: #111827; border: 1px solid #1f2937; border-radius: 20px; padding: 35px; width: 100%; max-width: 420px; text-align: center; }
+        .login-box h2 { color: #38bdf8; margin-bottom: 10px; font-size: 22px; }
+        .login-box p { color: #94a3b8; font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 15px; background: #0a0e1a; border: 1px solid #334155; border-radius: 8px; color: white; font-family: inherit; font-size: 14px; }
+        .login-box button { width: 100%; padding: 13px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; border: 0; border-radius: 10px; font-weight: bold; font-size: 15px; cursor: pointer; }
+
         @media (max-width: 768px) {
             body { padding: 20px 15px; }
-            .header { flex-direction: column; gap: 15px; text-align: center; }
+            .header { flex-direction: column; text-align: center; }
             .header h1 { font-size: 24px; }
             .stats-grid { grid-template-columns: 1fr; }
             .card { padding: 20px; }
@@ -72,7 +81,10 @@
     <div class="container">
         <div class="header">
             <h1>Mon Espace Client</h1>
-            <a href="/" class="logout">← Retour au site</a>
+            <div class="header-links">
+                <a href="/" class="logout-secondary">← Retour au site</a>
+                <button class="logout" onclick="deconnexion()">🔒 Se déconnecter</button>
+            </div>
         </div>
 
         <div class="card">
@@ -85,9 +97,9 @@
         <div class="card">
             <h2>📊 Mes Statistiques</h2>
             <div class="stats-grid">
-                <div class="stat-box"><div class="num" id="statConv">0</div><div class="lbl">Conversations</div></div>
-                <div class="stat-box"><div class="num" id="statMsg">0</div><div class="lbl">Messages</div></div>
-                <div class="stat-box"><div class="num" id="statUsers">0</div><div class="lbl">Utilisateurs</div></div>
+                <div class="stat-box"><div class="num" id="statConv">…</div><div class="lbl">Conversations</div></div>
+                <div class="stat-box"><div class="num" id="statMsg">…</div><div class="lbl">Messages</div></div>
+                <div class="stat-box"><div class="num" id="statUsers">…</div><div class="lbl">Utilisateurs</div></div>
             </div>
         </div>
 
@@ -115,20 +127,6 @@
         </div>
 
         <div class="card">
-            <h2>📎 Envoyer un vrai PDF (facture / document)</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Choisissez un fichier PDF sur votre appareil et entrez l'email du destinataire. Il apparaîtra dans « Actions en attente de validation ».</p>
-            <div style="display: flex; flex-direction: column; gap: 12px;">
-                <input type="email" id="pdf-to" placeholder="Email destinataire (ex: hatimedia31@gmail.com)" style="padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0a0e1a; color: white; outline: none;">
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                    <label for="pdf-file" class="quote-btn-mic" style="cursor: pointer; display: inline-block;">📎 Joindre un PDF</label>
-                    <input type="file" id="pdf-file" accept="application/pdf" style="display: none;">
-                    <span id="pdf-file-name" style="color: #94a3b8; font-size: 13px;">Aucun fichier sélectionné</span>
-                    <button type="button" onclick="envoyerPdfEnValidation()" class="quote-btn">Envoyer en validation</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="card">
             <h2>📝 Créer un devis / une commande</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Dictez ou tapez votre demande. L'IA structure le document.</p>
             <textarea id="quoteInput" placeholder="Ex : 3 pizzas margherita, 2 lasagnes, pour M. Dupont"></textarea>
@@ -141,8 +139,8 @@
 
         <div class="card">
             <h2>📋 Mes devis récents</h2>
-            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Vos derniers devis générés (sauvegardés localement sur cet appareil).</p>
-            <div id="quotesHistory" style="color: #94a3b8; font-size: 14px;">Aucun devis pour le moment.</div>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Vos derniers devis générés (enregistrés sur votre compte).</p>
+            <div id="quotesHistory" style="color: #94a3b8; font-size: 14px;">Chargement...</div>
         </div>
 
         <div class="card">
@@ -172,6 +170,15 @@
         <div class="footer">&copy; 2026 HATIMEDIA. Tous droits réservés.</div>
     </div>
 
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <h2>🔒 Accès sécurisé</h2>
+            <p>Entrez votre token d'accès pour ouvrir votre espace client.</p>
+            <input type="text" id="login-token" placeholder="Collez votre token ici..." autocomplete="off">
+            <button onclick="validerLogin()">Ouvrir mon espace</button>
+        </div>
+    </div>
+
     <div class="reply-modal" id="replyModal">
         <div class="reply-box">
             <button class="close" onclick="fermerReponse()">✕</button>
@@ -199,70 +206,70 @@
     <script>
         var urlParams = new URLSearchParams(window.location.search);
         var slug = urlParams.get('slug') || 'hatimedia';
-        document.getElementById("lienChat").innerText = "https://hatimedia.onrender.com/c/" + slug;
-        document.getElementById("statConv").innerText = "12";
-        document.getElementById("statMsg").innerText = "45";
-        document.getElementById("statUsers").innerText = "8";
-        function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
 
-        // ===== ENVOI DE VRAI PDF =====
-        var pdfBase64Selectionne = null;
-        var pdfNomSelectionne = null;
-        document.getElementById("pdf-file")?.addEventListener("change", function(e) {
-            var file = e.target.files[0];
-            var span = document.getElementById("pdf-file-name");
-            if (!file) {
-                pdfBase64Selectionne = null;
-                pdfNomSelectionne = null;
-                if (span) span.textContent = "Aucun fichier sélectionné";
-                return;
-            }
-            pdfNomSelectionne = file.name;
-            if (span) span.textContent = file.name;
-            var reader = new FileReader();
-            reader.onload = function() {
-                pdfBase64Selectionne = reader.result.split(",")[1];
-            };
-            reader.readAsDataURL(file);
-        });
-        async function envoyerPdfEnValidation() {
-            var to = document.getElementById("pdf-to").value.trim();
-            if (!to) return alert("Indiquez l'email destinataire.");
-            if (!pdfBase64Selectionne) return alert("Choisissez un fichier PDF.");
-            try {
-                var r = await fetch("/api/client/" + slug + "/pending-actions/pdf", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        to: to,
-                        details: "Envoi du document " + pdfNomSelectionne + " à " + to,
-                        pdfBase64: pdfBase64Selectionne,
-                        pdfName: pdfNomSelectionne
-                    })
-                });
-                var data = await r.json();
-                if (data.ok) {
-                    alert("✅ PDF ajouté dans Actions en attente ! Cliquez sur Valider.");
-                    document.getElementById("pdf-to").value = "";
-                    document.getElementById("pdf-file").value = "";
-                    document.getElementById("pdf-file-name").textContent = "Aucun fichier sélectionné";
-                    pdfBase64Selectionne = null;
-                    pdfNomSelectionne = null;
-                    chargerPendingActions();
-                } else {
-                    alert("❌ Erreur : " + data.error);
-                }
-            } catch (e) {
-                alert("❌ Erreur de connexion.");
-            }
+        function tokenKey() { return "hatimedia_token_" + slug; }
+        function getToken() { return localStorage.getItem(tokenKey()); }
+
+        var tokenFromUrl = urlParams.get("token");
+        if (tokenFromUrl) {
+            localStorage.setItem(tokenKey(), tokenFromUrl);
+            urlParams.delete("token");
+            var clean = window.location.pathname + (urlParams.toString() ? "?" + urlParams.toString() : "");
+            window.history.replaceState({}, "", clean);
         }
 
-        // ===== ACTIONS EN ATTENTE =====
+        function afficherLogin() {
+            document.getElementById("loginOverlay").classList.add("open");
+        }
+        function deconnexion() {
+            localStorage.removeItem(tokenKey());
+            window.location.reload();
+        }
+        async function validerLogin() {
+            var v = document.getElementById("login-token").value.trim();
+            if (!v) return alert("Entrez votre token.");
+            try {
+                var r = await fetch("/api/client/" + slug + "/stats?token=" + encodeURIComponent(v));
+                if (r.ok) {
+                    localStorage.setItem(tokenKey(), v);
+                    window.location.reload();
+                } else {
+                    alert("Token invalide.");
+                }
+            } catch (e) { alert("Erreur de connexion."); }
+        }
+
+        async function apiFetch(url, options) {
+            var t = getToken();
+            var sep = url.includes("?") ? "&" : "?";
+            var finalUrl = url + sep + "token=" + encodeURIComponent(t || "");
+            var res = await fetch(finalUrl, options);
+            if (res.status === 401 || res.status === 403) {
+                localStorage.removeItem(tokenKey());
+                afficherLogin();
+            }
+            return res;
+        }
+
+        function passerPremium() { alert("Fonctionnalité Premium bientôt disponible !"); }
+
+        async function chargerStats() {
+            try {
+                var r = await apiFetch("/api/client/" + slug + "/stats");
+                var data = await r.json();
+                if (data.ok && data.stats) {
+                    document.getElementById("statConv").innerText = data.stats.conversations;
+                    document.getElementById("statMsg").innerText = data.stats.messages;
+                    document.getElementById("statUsers").innerText = data.stats.users;
+                }
+            } catch (e) {}
+        }
+
         async function chargerPendingActions() {
             var container = document.getElementById("pendingActions");
             if (!container) return;
             try {
-                var r = await fetch("/api/client/" + slug + "/pending-actions");
+                var r = await apiFetch("/api/client/" + slug + "/pending-actions");
                 if (!r.ok) { container.innerHTML = "Aucune action en attente."; return; }
                 var data = await r.json();
                 if (data.ok && data.actions && data.actions.length > 0) {
@@ -284,7 +291,7 @@
         async function validerAction(id) {
             if (!confirm("Valider cette action ?")) return;
             try {
-                var r = await fetch("/api/client/" + slug + "/pending-actions/" + id + "/validate", { method: "POST" });
+                var r = await apiFetch("/api/client/" + slug + "/pending-actions/" + id + "/validate", { method: "POST" });
                 var data = await r.json();
                 if (data.ok) { alert("✅ Action validée !"); chargerPendingActions(); }
                 else { alert("Erreur : " + data.error); }
@@ -293,14 +300,13 @@
         async function refuserAction(id) {
             if (!confirm("Refuser cette action ?")) return;
             try {
-                var r = await fetch("/api/client/" + slug + "/pending-actions/" + id + "/reject", { method: "POST" });
+                var r = await apiFetch("/api/client/" + slug + "/pending-actions/" + id + "/reject", { method: "POST" });
                 var data = await r.json();
                 if (data.ok) { alert("✅ Action refusée."); chargerPendingActions(); }
                 else { alert("Erreur : " + data.error); }
             } catch (e) { alert("Erreur de connexion."); }
         }
 
-        // ===== ASSISTANT CRM AGENT =====
         function askCRMExample(q) {
             document.getElementById("crm-input").value = q;
             askCRM();
@@ -315,9 +321,9 @@
             var loadingId = "loading-" + Date.now();
             history.innerHTML += '<div id="' + loadingId + '" style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#94a3b8;">🤖 L\'agent réfléchit...</div>';
             try {
-                var r = await fetch("/api/client/" + slug + "/crm-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
+                var r = await apiFetch("/api/client/" + slug + "/crm-ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
                 var data = await r.json();
-                document.getElementById(loadingId).remove();
+                var el = document.getElementById(loadingId); if (el) el.remove();
                 if (data.ok) {
                     history.innerHTML += '<div style="align-self:flex-start;background:#111827;padding:10px 15px;border-radius:12px;color:#e0e6ed;border:1px solid #1f2937;max-width:85%;white-space:pre-wrap;">' + data.reply + '</div>';
                     chargerPendingActions();
@@ -325,14 +331,13 @@
                     history.innerHTML += '<div style="color:#f87171;font-size:12px;">Erreur : ' + data.error + '</div>';
                 }
             } catch(e) {
-                document.getElementById(loadingId).remove();
+                var el2 = document.getElementById(loadingId); if (el2) el2.remove();
                 history.innerHTML += '<div style="color:#f87171;font-size:12px;">Connexion impossible.</div>';
             }
             history.scrollTop = history.scrollHeight;
         }
         document.getElementById("crm-input")?.addEventListener("keypress", function(e) { if (e.key === "Enter") askCRM(); });
 
-        // ===== MICRO CRM =====
         let mediaRecorder, audioChunks = [], isRecording = false;
         async function toggleRecording() {
             const micBtn = document.getElementById("mic-btn");
@@ -353,7 +358,7 @@
                         const ext = mimeType.includes("mp4") ? "mp4" : "webm";
                         formData.append("audio", audioBlob, "note." + ext);
                         try {
-                            const r = await fetch("/api/client/" + slug + "/crm-voice", { method: "POST", body: formData });
+                            const r = await apiFetch("/api/client/" + slug + "/crm-voice", { method: "POST", body: formData });
                             const data = await r.json();
                             if (data.ok) {
                                 history.innerHTML += '<div style="align-self:flex-end;background:#1e293b;padding:10px 15px;border-radius:12px;color:#e0e6ed;font-style:italic;font-size:13px;">🎙️ "' + data.transcription + '"</div>';
@@ -374,15 +379,36 @@
             }
         }
 
-        // ===== DEVIS =====
         var currentQuote = null;
         var quotesHistory = [];
-        try { quotesHistory = JSON.parse(localStorage.getItem("hatimedia_quotes_" + slug) || "[]"); } catch(e) { quotesHistory = []; }
-        function sauvegarderQuote(q) {
-            quotesHistory.unshift(Object.assign({}, q, { savedAt: new Date().toISOString() }));
-            if (quotesHistory.length > 10) quotesHistory.pop();
-            localStorage.setItem("hatimedia_quotes_" + slug, JSON.stringify(quotesHistory));
-            renderQuotesHistory();
+
+        async function chargerQuotes() {
+            try {
+                var r = await apiFetch("/api/client/" + slug + "/quotes");
+                var data = await r.json();
+                if (data.ok) {
+                    quotesHistory = data.quotes || [];
+                    renderQuotesHistory();
+                }
+            } catch (e) {}
+        }
+        async function sauvegarderQuote(q) {
+            try {
+                await apiFetch("/api/client/" + slug + "/quotes", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        type: q.type,
+                        client: q.client,
+                        date: q.date,
+                        items: q.items,
+                        total_general: q.total_general,
+                        notes: q.notes,
+                        originalText: q.originalText || ""
+                    })
+                });
+                await chargerQuotes();
+            } catch (e) {}
         }
         function renderQuotesHistory() {
             var container = document.getElementById("quotesHistory");
@@ -407,11 +433,13 @@
             afficherDevis(q);
             window.scrollTo({ top: document.getElementById("quoteResult").offsetTop - 100, behavior: "smooth" });
         }
-        function supprimerQuote(index) {
-            if (!confirm("Supprimer ce devis de l'historique ?")) return;
-            quotesHistory.splice(index, 1);
-            localStorage.setItem("hatimedia_quotes_" + slug, JSON.stringify(quotesHistory));
-            renderQuotesHistory();
+        async function supprimerQuote(index) {
+            if (!confirm("Supprimer ce devis ?")) return;
+            var q = quotesHistory[index]; if (!q) return;
+            try {
+                if (q.id) await apiFetch("/api/client/" + slug + "/quotes/" + q.id, { method: "DELETE" });
+                await chargerQuotes();
+            } catch (e) { alert("Erreur de suppression."); }
         }
         async function genererDevis() {
             var text = document.getElementById("quoteInput").value.trim();
@@ -419,11 +447,11 @@
             var result = document.getElementById("quoteResult");
             result.innerHTML = "⏳ Génération en cours...";
             try {
-                var r = await fetch("/api/client/" + slug + "/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) });
+                var r = await apiFetch("/api/client/" + slug + "/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }) });
                 var data = await r.json();
                 if (!data.ok) { result.innerHTML = "❌ " + data.error; return; }
                 data.quote.originalText = text;
-                sauvegarderQuote(data.quote);
+                await sauvegarderQuote(data.quote);
                 afficherDevis(data.quote);
             } catch (e) { result.innerHTML = "❌ Erreur de connexion."; }
         }
@@ -494,7 +522,7 @@
             if (!to) return alert("Email manquant.");
             if (!currentQuote) return;
             try {
-                var r = await fetch("/api/client/" + slug + "/quote/send", {
+                var r = await apiFetch("/api/client/" + slug + "/quote/send", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ quote: currentQuote, to: to })
@@ -524,12 +552,12 @@
                         formData.append("audio", blob, "note." + ext);
                         document.getElementById("quoteResult").innerHTML = "⏳ Transcription en cours...";
                         try {
-                            var r = await fetch("/api/client/" + slug + "/quote", { method: "POST", body: formData });
+                            var r = await apiFetch("/api/client/" + slug + "/quote", { method: "POST", body: formData });
                             var data = await r.json();
                             if (!data.ok) { document.getElementById("quoteResult").innerHTML = "❌ " + data.error; return; }
                             document.getElementById("quoteInput").value = data.transcription || "";
                             data.quote.originalText = data.transcription || "";
-                            sauvegarderQuote(data.quote);
+                            await sauvegarderQuote(data.quote);
                             afficherDevis(data.quote);
                         } catch (e) { document.getElementById("quoteResult").innerHTML = "❌ Erreur."; }
                     };
@@ -544,13 +572,12 @@
             }
         }
 
-        // ===== EMAILS =====
         var emailsCache = [];
         async function chargerEmails() {
             var container = document.getElementById("emailsList");
             container.innerHTML = "⏳ Lecture des emails en cours...";
             try {
-                var r = await fetch("/api/client/" + slug + "/emails?limit=5");
+                var r = await apiFetch("/api/client/" + slug + "/emails?limit=5");
                 var data = await r.json();
                 if (data.ok && data.emails && data.emails.length > 0) {
                     emailsCache = data.emails;
@@ -575,32 +602,42 @@
             var body = document.getElementById("replyBody").value.trim();
             if (!body) return alert("Le message est vide.");
             try {
-                var r = await fetch("/api/client/" + slug + "/emails/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: to, subject: subject, body: body }) });
+                var r = await apiFetch("/api/client/" + slug + "/emails/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: to, subject: subject, body: body }) });
                 var data = await r.json();
                 if (data.ok) { alert("✅ Email envoyé !"); fermerReponse(); }
                 else { alert("❌ Erreur : " + data.error); }
             } catch (e) { alert("❌ Connexion impossible."); }
         }
 
-        fetch("/api/client/" + slug + "/recent-messages").then(r => r.json()).then(data => {
-            var container = document.getElementById("recentMessages");
-            if (data.ok && data.messages.length > 0) {
-                container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
-            } else { container.innerHTML = "Aucun message pour le moment."; }
-        });
+        async function initPage() {
+            document.getElementById("lienChat").innerText = "https://hatimedia.onrender.com/c/" + slug;
+            await chargerStats();
+            await chargerQuotes();
+            await chargerPendingActions();
 
-        fetch("/api/client/" + slug + "/contacts").then(r => r.json()).then(data => {
-            var container = document.getElementById("contactsList");
-            if (data.ok && data.contacts.length > 0) {
-                container.innerHTML = data.contacts.map(c => {
-                    let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
-                    return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
-                }).join("");
-            } else { container.innerHTML = "Aucun contact pour le moment."; }
-        });
+            apiFetch("/api/client/" + slug + "/recent-messages").then(r => r.json()).then(data => {
+                var container = document.getElementById("recentMessages");
+                if (data.ok && data.messages.length > 0) {
+                    container.innerHTML = data.messages.map(m => '<div style="background:#0a0e1a;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #1f2937;"><strong style="color:' + (m.role === 'user' ? '#4ade80' : '#38bdf8') + ';">' + (m.role === 'user' ? 'Client' : 'IA') + ' :</strong> ' + m.content.substring(0, 100) + '...</div>').join("");
+                } else { container.innerHTML = "Aucun message pour le moment."; }
+            }).catch(() => {});
 
-        renderQuotesHistory();
-        chargerPendingActions();
+            apiFetch("/api/client/" + slug + "/contacts").then(r => r.json()).then(data => {
+                var container = document.getElementById("contactsList");
+                if (data.ok && data.contacts.length > 0) {
+                    container.innerHTML = data.contacts.map(c => {
+                        let nomAffiche = c.name || (c.email.includes("@hatimedia.local") ? "Client Anonyme" : c.email);
+                        return '<div class="contact-item"><div><div style="color:#e0e6ed;font-weight:bold;">' + nomAffiche + '</div><div style="font-size:11px;color:#64748b;">Vu le ' + new Date(c.last_interaction).toLocaleString('fr-FR') + '</div></div><div style="background:#1e293b;color:#4ade80;padding:5px 10px;border-radius:15px;font-size:12px;font-weight:bold;">' + c.nb_messages + ' msg</div></div>';
+                    }).join("");
+                } else { container.innerHTML = "Aucun contact pour le moment."; }
+            }).catch(() => {});
+        }
+
+        if (!getToken()) {
+            afficherLogin();
+        } else {
+            initPage();
+        }
     </script>
 </body>
 </html>
