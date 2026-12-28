@@ -915,6 +915,34 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
 
         console.log("📬 Client email utilisé :", clientInfo.email);
 
+        // 1) Charger les 10 derniers échanges de mémoire (avant d'ajouter la nouvelle question)
+        let pastMessages = [];
+        try {
+            const histRes = await pool.query(
+                `SELECT role, content FROM crm_history
+                 WHERE client_id = $1
+                 ORDER BY created_at DESC
+                 LIMIT 10`,
+                [clientInfo.id]
+            );
+            pastMessages = histRes.rows.reverse().map(r => ({
+                role: r.role === "assistant" ? "assistant" : "user",
+                content: r.content
+            }));
+        } catch (memErr) {
+            console.error("⚠️ Lecture mémoire impossible :", memErr.message);
+        }
+
+        // 2) Enregistrer la question du patron dans la mémoire
+        try {
+            await pool.query(
+                `INSERT INTO crm_history (client_id, role, content) VALUES ($1, 'user', $2)`,
+                [clientInfo.id, question]
+            );
+        } catch (memErr) {
+            console.error("⚠️ Sauvegarde question impossible :", memErr.message);
+        }
+
         const tools = [
             { type: "function", name: "lire_emails", description: "Lit les N derniers emails.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
             { type: "function", name: "lire_contacts", description: "Liste les contacts.", parameters: { type: "object", properties: { limit: { type: "number" } }, required: ["limit"], additionalProperties: false } },
@@ -930,10 +958,20 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     return JSON.stringify(emails);
                 }
                 if (name === "lire_contacts") {
-                    const result = await pool.query(`SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction FROM users u JOIN conversations c ON c.user_id = u.id JOIN messages m ON m.conversation_id = c.id WHERE c.client_id = $1 GROUP BY u.name, u.email ORDER BY last_interaction DESC LIMIT $2`, [clientInfo.id, Math.min(args.limit || 10, 20)]);
+                    const result = await pool.query(
+                        `SELECT COALESCE(u.name, u.email) as name, u.email, COUNT(m.id) as nb_messages, MAX(m.created_at) as last_interaction
+                         FROM users u
+                         JOIN conversations c ON c.user_id = u.id
+                         JOIN messages m ON m.conversation_id = c.id
+                         WHERE c.client_id = $1
+                         GROUP BY u.name, u.email
+                         ORDER BY last_interaction DESC
+                         LIMIT $2`,
+                        [clientInfo.id, Math.min(args.limit || 10, 20)]
+                    );
                     return JSON.stringify(result.rows);
                 }
-                                   if (name === "proposer_devis") {
+                if (name === "proposer_devis") {
                     const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
                     const response = await client.responses.create({
                         model: "gpt-4o",
@@ -972,7 +1010,8 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
             }
         }
 
-        let inputMessages = [{ role: "user", content: question }];
+        // 3) On démarre avec l'historique + la nouvelle question
+        let inputMessages = [...pastMessages, { role: "user", content: question }];
         let finalReply = null;
         let iterations = 0;
 
@@ -1002,14 +1041,25 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
             }
         }
 
-        res.json({ ok: true, reply: finalReply || "Je n'ai pas pu aboutir." });
+        const replyText = finalReply || "Je n'ai pas pu aboutir.";
+
+        // 4) Enregistrer la réponse de l'agent dans la mémoire
+        try {
+            await pool.query(
+                `INSERT INTO crm_history (client_id, role, content) VALUES ($1, 'assistant', $2)`,
+                [clientInfo.id, replyText]
+            );
+        } catch (memErr) {
+            console.error("⚠️ Sauvegarde réponse impossible :", memErr.message);
+        }
+
+        res.json({ ok: true, reply: replyText });
 
     } catch (e) {
         console.error("Erreur CRM Agent :", e);
         res.status(500).json({ ok: false, error: e.message });
     }
 });
-
 const uploadAudio = multer({ storage: multer.memoryStorage() });
 
 // Route pour la dictée vocale
