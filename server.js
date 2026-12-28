@@ -1404,6 +1404,116 @@ app.post("/api/client/:slug/quote/send", async (req, res) => {
 });
 
 // ========================================
+// STATISTIQUES RÉELLES
+// ========================================
+app.get("/api/client/:slug/stats", async (req, res) => {
+    try {
+        const clientId = req.clientId;
+        const conv = await pool.query("SELECT COUNT(*)::int AS n FROM conversations WHERE client_id = $1", [clientId]);
+        const msg = await pool.query(`
+            SELECT COUNT(*)::int AS n
+            FROM messages m
+            JOIN conversations c ON c.id = m.conversation_id
+            WHERE c.client_id = $1
+        `, [clientId]);
+        const usr = await pool.query(`
+            SELECT COUNT(DISTINCT u.id)::int AS n
+            FROM users u
+            JOIN conversations c ON c.user_id = u.id
+            WHERE c.client_id = $1
+        `, [clientId]);
+
+        res.json({
+            ok: true,
+            stats: {
+                conversations: conv.rows[0].n,
+                messages: msg.rows[0].n,
+                users: usr.rows[0].n
+            }
+        });
+    } catch (e) {
+        console.error("Erreur stats :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+// ========================================
+// DEVIS PERSISTANTS (BASE NEON)
+// ========================================
+app.get("/api/client/:slug/quotes", async (req, res) => {
+    try {
+        const clientId = req.clientId;
+        const r = await pool.query(
+            `SELECT id, type, client_name, quote_date, items, total_general, notes, original_text, created_at
+             FROM quotes
+             WHERE client_id = $1
+             ORDER BY created_at DESC
+             LIMIT 50`,
+            [clientId]
+        );
+
+        const quotes = r.rows.map(row => ({
+            id: row.id,
+            type: row.type,
+            client: row.client_name,
+            date: row.quote_date,
+            items: row.items,
+            total_general: row.total_general,
+            notes: row.notes,
+            originalText: row.original_text,
+            savedAt: row.created_at
+        }));
+
+        res.json({ ok: true, quotes });
+    } catch (e) {
+        console.error("Erreur quotes GET :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+app.post("/api/client/:slug/quotes", async (req, res) => {
+    try {
+        const clientId = req.clientId;
+        const { type, client, date, items, total_general, notes, originalText } = req.body;
+
+        const r = await pool.query(
+            `INSERT INTO quotes (client_id, type, client_name, quote_date, items, total_general, notes, original_text)
+             VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)
+             RETURNING id`,
+            [
+                clientId,
+                type || "devis",
+                client || null,
+                date || null,
+                JSON.stringify(items || []),
+                total_general || null,
+                notes || null,
+                originalText || ""
+            ]
+        );
+
+        res.json({ ok: true, id: r.rows[0].id });
+    } catch (e) {
+        console.error("Erreur quotes POST :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+app.delete("/api/client/:slug/quotes/:id", async (req, res) => {
+    try {
+        await pool.query(
+            "DELETE FROM quotes WHERE id = $1 AND client_id = $2",
+            [req.params.id, req.clientId]
+        );
+        res.json({ ok: true });
+    } catch (e) {
+        console.error("Erreur quotes DELETE :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
+
+// ========================================
 // ACTIONS EN ATTENTE (VALIDATION HUMAINE)
 // ========================================
 app.get("/api/client/:slug/pending-actions", async (req, res) => {
