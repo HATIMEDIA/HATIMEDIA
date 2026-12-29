@@ -22,6 +22,58 @@ const app = express();
 app.use(express.json({ limit: '50mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
+
+// ========================================
+// RATE LIMITING — PROTECTION ANTI-ABUS
+// ========================================
+const rateLimitStore = new Map();
+
+const RATE_LIMITS = [
+    { match: "/crm-ask",          windowMs: 60 * 1000, max: 20 },
+    { match: "/crm-voice",        windowMs: 60 * 1000, max: 10 },
+    { match: "/quote",            windowMs: 60 * 1000, max: 10 },
+    { match: "/emails",           windowMs: 60 * 1000, max: 15 },
+    { match: "/pending-actions",  windowMs: 60 * 1000, max: 30 }
+];
+
+app.use("/api/client", (req, res, next) => {
+    try {
+        const rule = RATE_LIMITS.find(r => req.path.includes(r.match));
+        if (!rule) return next();
+
+        const slug = req.path.split("/").filter(Boolean)[0] || "global";
+        const key = rule.match + ":" + slug;
+        const now = Date.now();
+
+        let entry = rateLimitStore.get(key);
+        if (!entry || now > entry.resetAt) {
+            entry = { count: 0, resetAt: now + rule.windowMs };
+            rateLimitStore.set(key, entry);
+        }
+
+        entry.count++;
+        if (entry.count > rule.max) {
+            const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
+            res.set("Retry-After", String(retryAfter));
+            return res.status(429).json({
+                ok: false,
+                error: "Trop de requêtes. Réessayez dans " + retryAfter + " secondes."
+            });
+        }
+        next();
+    } catch (e) {
+        next();
+    }
+});
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of rateLimitStore.entries()) {
+        if (now > entry.resetAt) rateLimitStore.delete(key);
+    }
+}, 5 * 60 * 1000);
+
+
 // ========================================
 // SÉCURITÉ — ACCÈS ESPACE CLIENT PAR TOKEN
 // ========================================
