@@ -17,6 +17,7 @@
         .card h2 { font-size: 20px; margin-bottom: 20px; color: #38bdf8; }
         .plan-badge { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 20px; }
         .plan-free { background: #334155; color: #cbd5e1; }
+        .plan-premium { background: linear-gradient(90deg, #4ade80, #38bdf8); color: #0a0e1a; }
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
         .stat-box { background: #0a0e1a; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; text-align: center; }
         .stat-box .num { font-size: 28px; font-weight: bold; color: #4ade80; }
@@ -80,7 +81,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Mon Espace Client</h1>
+            <h1 id="espaceTitle">Mon Espace Client</h1>
             <div class="header-links">
                 <a href="/" class="logout-secondary">← Retour au site</a>
                 <button class="logout" onclick="deconnexion()">🔒 Se déconnecter</button>
@@ -257,10 +258,24 @@
             try {
                 var r = await apiFetch("/api/client/" + slug + "/stats");
                 var data = await r.json();
-                if (data.ok && data.stats) {
-                    document.getElementById("statConv").innerText = data.stats.conversations;
-                    document.getElementById("statMsg").innerText = data.stats.messages;
-                    document.getElementById("statUsers").innerText = data.stats.users;
+                if (data.ok) {
+                    if (data.stats) {
+                        document.getElementById("statConv").innerText = data.stats.conversations;
+                        document.getElementById("statMsg").innerText = data.stats.messages;
+                        document.getElementById("statUsers").innerText = data.stats.users;
+                    }
+                    if (data.client) {
+                        var titleEl = document.getElementById("espaceTitle");
+                        if (titleEl && data.client.name) {
+                            titleEl.innerText = "Mon Espace — " + data.client.name;
+                        }
+                        var badge = document.getElementById("planBadge");
+                        if (badge) {
+                            var plan = (data.client.plan || "FREE").toUpperCase();
+                            badge.innerText = plan;
+                            badge.className = "plan-badge " + (plan === "PREMIUM" ? "plan-premium" : "plan-free");
+                        }
+                    }
                 }
             } catch (e) {}
         }
