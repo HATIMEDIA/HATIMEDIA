@@ -9,7 +9,7 @@ const client = new OpenAI({
 async function determinerEvolutionSouvenir(ancienSouvenir, nouveauSouvenir) {
 
     const response = await client.responses.create({
-        model: "gpt-4o",
+       model: "gpt-5.4-mini",
 
         instructions: `
 Tu compares deux souvenirs personnels.
