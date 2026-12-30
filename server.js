@@ -1541,6 +1541,13 @@ app.post("/api/client/:slug/quote/send", async (req, res) => {
 app.get("/api/client/:slug/stats", async (req, res) => {
     try {
         const clientId = req.clientId;
+
+        const clientInfoRes = await pool.query(
+            "SELECT name, plan, status FROM clients WHERE id = $1",
+            [clientId]
+        );
+        const clientInfo = clientInfoRes.rows[0] || { name: "", plan: "FREE", status: "active" };
+
         const conv = await pool.query("SELECT COUNT(*)::int AS n FROM conversations WHERE client_id = $1", [clientId]);
         const msg = await pool.query(`
             SELECT COUNT(*)::int AS n
@@ -1557,6 +1564,11 @@ app.get("/api/client/:slug/stats", async (req, res) => {
 
         res.json({
             ok: true,
+            client: {
+                name: clientInfo.name,
+                plan: (clientInfo.plan || "FREE").toUpperCase(),
+                status: clientInfo.status || "active"
+            },
             stats: {
                 conversations: conv.rows[0].n,
                 messages: msg.rows[0].n,
@@ -1568,7 +1580,6 @@ app.get("/api/client/:slug/stats", async (req, res) => {
         res.status(500).json({ ok: false, error: e.message });
     }
 });
-
 // ========================================
 // DEVIS PERSISTANTS (BASE NEON)
 // ========================================
