@@ -1026,7 +1026,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                 if (name === "proposer_devis") {
                     const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
                     const response = await client.responses.create({
-                        model: "gpt-4o",
+                        model: "gpt-5.4-mini",
                         instructions: `Transforme en JSON : {"type":"devis|commande|note","client":"...|null","date":"${today}","items":[{"description":"...","quantite":"...","prix_unitaire":"...","total":"..."}],"total_general":"...|null","notes":"...|null"}. Aucun texte hors JSON.`,
                         input: args.demande
                     });
