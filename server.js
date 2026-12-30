@@ -1033,7 +1033,7 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                     return response.output_text.replace(/```json/g, "").replace(/```/g, "").trim();
                 }
 
-                if (name === "proposer_action") {
+                               if (name === "proposer_action") {
                     const details = args.details || "";
                     const texteComplet = details + " " + (typeof question !== "undefined" ? question : "");
                     const emailMatch = texteComplet.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/i);
@@ -1049,6 +1049,36 @@ app.post("/api/client/:slug/crm-ask", async (req, res) => {
                             JSON.stringify({ details: details, to: destinataire })
                         ]
                     );
+
+                    // 📧 Notification email au patron (sans bloquer si erreur)
+                    if (clientInfo.email) {
+                        try {
+                            const { Resend } = require("resend");
+                            const resend = new Resend(process.env.RESEND_API_KEY);
+
+                            await resend.emails.send({
+                                from: "HATIMEDIA <contact@hatimedia.fr>",
+                                to: clientInfo.email,
+                                subject: "⏳ Nouvelle action à valider — " + clientInfo.name,
+                                text: `Bonjour,
+
+Votre assistant CRM a préparé une action qui attend votre validation.
+
+Type d'action : ${args.type_action || "repondre_email"}
+Destinataire : ${destinataire || "Non précisé"}
+Détails : ${details}
+
+Connectez-vous à votre espace client pour la valider ou la refuser :
+https://hatimedia.onrender.com/mon-espace?slug=${slug}
+
+— HATIMEDIA`
+                            });
+                            console.log("✅ Email de notification envoyé au patron :", clientInfo.email);
+                        } catch (mailErr) {
+                            console.error("⚠️ Impossible d'envoyer l'email de notification :", mailErr.message);
+                        }
+                    }
+
                     return JSON.stringify({
                         ok: true,
                         action_id: result.rows[0].id,
