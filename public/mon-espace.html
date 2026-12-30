@@ -56,6 +56,7 @@
         .quote-history-item .info .title { color: #4ade80; font-weight: bold; font-size: 13px; }
         .quote-history-item .info .meta { color: #64748b; font-size: 12px; margin-top: 2px; }
         .pending-action-item { background: #0a0e1a; padding: 15px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #f59e0b; }
+        .activity-item { background: #0a0e1a; padding: 12px 15px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #1f2937; font-size: 13px; }
         @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
 
         .login-overlay { display: none; position: fixed; inset: 0; background: #0a0e1a; z-index: 20000; align-items: center; justify-content: center; padding: 20px; }
@@ -125,6 +126,12 @@
             <h2>⏳ Actions en attente de validation</h2>
             <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">L'agent a proposé ces actions. Validez ou refusez-les.</p>
             <div id="pendingActions" style="color: #94a3b8; font-size: 14px;">Aucune action en attente.</div>
+        </div>
+
+        <div class="card">
+            <h2>📜 Journal d'activité</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px; font-size: 14px;">Historique des actions validées ou refusées.</p>
+            <div id="activityLog" style="color: #94a3b8; font-size: 14px;">Chargement...</div>
         </div>
 
         <div class="card">
@@ -280,6 +287,33 @@
             } catch (e) {}
         }
 
+        async function chargerActivityLog() {
+            var container = document.getElementById("activityLog");
+            if (!container) return;
+            try {
+                var r = await apiFetch("/api/client/" + slug + "/activity-log");
+                var data = await r.json();
+                if (data.ok && data.logs && data.logs.length > 0) {
+                    container.innerHTML = data.logs.map(function(item) {
+                        var color = item.result === "validée" ? "#4ade80" : "#f87171";
+                        var icon = item.result === "validée" ? "✅" : "❌";
+                        var dateStr = new Date(item.created_at).toLocaleString("fr-FR");
+                        return '<div class="activity-item">' +
+                            '<div style="display:flex; justify-content:space-between; margin-bottom:5px;">' +
+                            '<strong style="color:' + color + ';">' + icon + ' ' + (item.action || "action") + ' — ' + item.result + '</strong>' +
+                            '<span style="color:#64748b; font-size:11px;">' + dateStr + '</span>' +
+                            '</div>' +
+                            '<div style="color:#e0e6ed; white-space:pre-wrap;">' + (item.details || "") + '</div>' +
+                            '</div>';
+                    }).join("");
+                } else {
+                    container.innerHTML = "Aucune activité pour le moment.";
+                }
+            } catch (e) {
+                container.innerHTML = "Aucune activité pour le moment.";
+            }
+        }
+
         async function chargerPendingActions() {
             var container = document.getElementById("pendingActions");
             if (!container) return;
@@ -308,7 +342,7 @@
             try {
                 var r = await apiFetch("/api/client/" + slug + "/pending-actions/" + id + "/validate", { method: "POST" });
                 var data = await r.json();
-                if (data.ok) { alert("✅ Action validée !"); chargerPendingActions(); }
+                if (data.ok) { alert("✅ Action validée !"); chargerPendingActions(); chargerActivityLog(); }
                 else { alert("Erreur : " + data.error); }
             } catch (e) { alert("Erreur de connexion."); }
         }
@@ -317,7 +351,7 @@
             try {
                 var r = await apiFetch("/api/client/" + slug + "/pending-actions/" + id + "/reject", { method: "POST" });
                 var data = await r.json();
-                if (data.ok) { alert("✅ Action refusée."); chargerPendingActions(); }
+                if (data.ok) { alert("✅ Action refusée."); chargerPendingActions(); chargerActivityLog(); }
                 else { alert("Erreur : " + data.error); }
             } catch (e) { alert("Erreur de connexion."); }
         }
@@ -629,6 +663,7 @@
             await chargerStats();
             await chargerQuotes();
             await chargerPendingActions();
+            await chargerActivityLog();
 
             apiFetch("/api/client/" + slug + "/recent-messages").then(r => r.json()).then(data => {
                 var container = document.getElementById("recentMessages");
