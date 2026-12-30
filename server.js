@@ -1727,8 +1727,8 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
     try {
         const { slug, id } = req.params;
         const result = await pool.query(
-            `SELECT * FROM pending_actions WHERE id = $1 AND status = 'pending'`,
-            [id]
+            `SELECT * FROM pending_actions WHERE id = $1 AND user_id = $2 AND status = 'pending'`,
+            [id, req.clientId]
         );
         if (result.rows.length === 0) {
             return res.status(404).json({ ok: false, error: "Action introuvable ou déjà traitée." });
@@ -1840,13 +1840,11 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
                 let pdfFileName = payload.pdfFilename || null;
 
                 if (!pdfFileName) {
-                    // Cherche un nom du type "facture-12.pdf" dans le texte
                     const matchPdf = body.match(/([a-zA-Z0-9._-]+\.pdf)/i);
                     if (matchPdf) pdfFileName = matchPdf[1];
                 }
 
                 if (pdfFileName) {
-                    // Sécurité : on empêche d'aller chercher en dehors du dossier factures/
                     const safeName = path.basename(pdfFileName);
                     const filePath = path.join(__dirname, "factures", safeName);
 
@@ -1885,6 +1883,16 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
             console.log("✅ Email validé et envoyé à " + to + " (id: " + data.id + ")");
         }
 
+        // 📜 Journal d'activité : action validée
+        try {
+            await pool.query(
+                `INSERT INTO activity_log (client_id, action, details, result) VALUES ($1, $2, $3, $4)`,
+                [req.clientId, actionRow.action || "action", body || "", "validée"]
+            );
+        } catch (logErr) {
+            console.error("⚠️ Impossible d'écrire dans activity_log (validate) :", logErr.message);
+        }
+
         await pool.query(`UPDATE pending_actions SET status = 'confirmed' WHERE id = $1`, [id]);
         res.json({ ok: true, message: "Action validée et exécutée.", action: actionRow });
 
@@ -1894,10 +1902,50 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
     }
 });
 
+// 📜 Lire le journal d'activité
+app.get("/api/client/:slug/activity-log", async (req, res) => {
+    try {
+        const r = await pool.query(
+            `SELECT id, action, details, result, created_at
+             FROM activity_log
+             WHERE client_id = $1
+             ORDER BY created_at DESC
+             LIMIT 50`,
+            [req.clientId]
+        );
+        res.json({ ok: true, logs: r.rows });
+    } catch (e) {
+        console.error("Erreur activity-log :", e);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
 app.post("/api/client/:slug/pending-actions/:id/reject", async (req, res) => {
     try {
-        const { id } = req.params;
-        await pool.query(`DELETE FROM pending_actions WHERE id = $1`, [id]);
+        const rowRes = await pool.query(
+            `SELECT * FROM pending_actions WHERE id = $1 AND user_id = $2`,
+            [req.params.id, req.clientId]
+        );
+        const row = rowRes.rows[0];
+
+        await pool.query(
+            `DELETE FROM pending_actions WHERE id = $1 AND user_id = $2`,
+            [req.params.id, req.clientId]
+        );
+
+        if (row) {
+            const p = row.payload || {};
+            const details = p.details || p.message || "";
+            try {
+                await pool.query(
+                    `INSERT INTO activity_log (client_id, action, details, result) VALUES ($1, $2, $3, $4)`,
+                    [req.clientId, row.action || "action", details, "refusée"]
+                );
+            } catch (logErr) {
+                console.error("⚠️ Impossible d'écrire dans activity_log (reject) :", logErr.message);
+            }
+        }
+
         res.json({ ok: true, message: "Action refusée." });
     } catch (e) {
         console.error("Erreur reject :", e);
