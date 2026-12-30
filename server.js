@@ -201,7 +201,7 @@ app.post("/api/chat-public", async (req, res) => {
         }
 
         const response = await client.responses.create({
-            model: "gpt-4o",
+            model: "gpt-5.4-mini",
             instructions: promptAgent + "\n" + contexteInstruction + "\nTermine par un rappel de prudence si c'est médical.",
             input: historique.rows.slice(-6).map(m => ({ role: m.role, content: m.content }))
         });
@@ -214,7 +214,7 @@ app.post("/api/chat-public", async (req, res) => {
                 const histStr = historique.rows.map(m => m.content).join("\n");
                 if (histStr.toLowerCase().includes("paris") || histStr.toLowerCase().includes("toulouse") || histStr.toLowerCase().includes("gmail.com")) {
                     const extractRes = await client.responses.create({
-                        model: "gpt-4o",
+                        model: "gpt-5.4-mini",
                         instructions: 'Extrais le nom, l\'email, la spécialité et la ville depuis le texte. Réponds UNIQUEMENT en JSON valide: {"nom":"...", "email":"...", "specialite":"...", "ville":"..."}',
                         input: histStr
                     });
@@ -274,7 +274,7 @@ app.post("/api/chat-vision", async (req, res) => {
     try {
         const { image, message } = req.body;
         const response = await client.chat.completions.create({
-            model: "gpt-4o",
+            model: "gpt-5.4-mini",
             messages: [{ role: "system", content: "Analyse l'image médicale, sois prudent." }, { role: "user", content: [{ type: "text", text: message }, { type: "image_url", image_url: { url: image } }] }],
             max_tokens: 500
         });
@@ -670,7 +670,7 @@ app.post("/api/chat-client", async (req, res) => {
 
         // 7. Appel OpenAI (C'EST CE BLOC QUI MANQUAIT !)
         const response = await client.responses.create({
-            model: "gpt-4o",
+            model: "gpt-5.4-mini",
             instructions: promptSysteme,
             input: historique.rows.slice(-6).map(m => ({
                 role: m.role,
@@ -1100,7 +1100,7 @@ https://hatimedia.onrender.com/mon-espace?slug=${slug}
         while (iterations < 5) {
             iterations++;
             const response = await client.responses.create({
-                model: "gpt-4o",
+                model: "gpt-5.4-mini",
                 instructions: `Tu es l'assistant CRM de "${clientInfo.name}". 
                 Règles strictes :
                 - Si la question contient "email" ou "mail" → appelle lire_emails.
@@ -1164,7 +1164,7 @@ app.post("/api/client/:slug/crm-voice", uploadAudio.single("audio"), async (req,
         const clientName = clientResult.rows.length > 0 ? clientResult.rows[0].name : "l'entreprise";
 
         const response = await client.responses.create({
-            model: "gpt-4o",
+            model: "gpt-5.4-mini",
             instructions: `Tu es l'assistant de "${clientName}". Le patron vient de dicter une note vocale. 
             Voici ce qu'il a dit : "${texteDicte}".
             Rédige un compte-rendu clair, professionnel et structuré (avec des puces si nécessaire) de ce qu'il a dit.`,
@@ -1216,7 +1216,7 @@ app.post("/webhook/twilio-sms", async (req, res) => {
 
     try {
         const response = await client.responses.create({
-            model: "gpt-4o", 
+            model: "gpt-5.4-mini",
             instructions: "Tu es l'assistant de la Pizzeria Roma. Réponds de manière brève et sympathique à ce SMS.",
             input: messageEntrant
         });
@@ -1440,7 +1440,7 @@ app.post("/api/client/:slug/quote", uploadAudio.single("audio"), async (req, res
         const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 
         const response = await client.responses.create({
-            model: "gpt-4o",
+            model: "gpt-5.4-mini",
             instructions: `Tu es l'assistant de "${clientName}". Le patron vient de dicter une demande.
 Transforme cette demande en un document structuré (devis, commande ou note).
 Réponds UNIQUEMENT en JSON valide, sans texte autour, au format exact :
