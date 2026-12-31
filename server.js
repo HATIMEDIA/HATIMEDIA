@@ -1827,21 +1827,21 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
                 return Buffer.from(pdf, "utf8");
             };
 
-            let attachments = [];
+                        let attachments = [];
 
-            // 1) Si un PDF a été uploadé via le bouton
+            // 1) Si un fichier a été uploadé via le bouton
             if (payload.pdfBase64) {
                 attachments = [{
                     filename: payload.pdfName || "facture.pdf",
                     content: payload.pdfBase64
                 }];
             }
-            // 2) Sinon on cherche un fichier mentionné (.pdf, .mp4, .mov, images) dans public/ ou factures/
+            // 2) Sinon on cherche un fichier mentionné (tous formats courants) dans public/ ou factures/
             else {
                 let fichierDemande = payload.pdfFilename || null;
 
                 if (!fichierDemande) {
-                    const matchFichier = body.match(/([a-zA-Z0-9._-]+\.(pdf|mp4|mov|jpg|jpeg|png))/i);
+                    const matchFichier = body.match(/([a-zA-Z0-9._-]+\.(pdf|mp4|mov|avi|mkv|webm|jpg|jpeg|png|gif|webp|svg|heic|doc|docx|xls|xlsx|ppt|pptx|txt|csv|zip|rar|7z|mp3|wav|ogg|m4a|pages|numbers|key))/i);
                     if (matchFichier) fichierDemande = matchFichier[1];
                 }
 
