@@ -83,6 +83,11 @@ app.use("/api/client", async (req, res, next) => {
         const slug = parts[0];
         if (!slug) return res.status(400).json({ ok: false, error: "Slug manquant." });
 
+        // ✅ Exception pour le chat public (/c/pizzeria-roma) : lecture des infos client sans token
+        if (req.method === "GET" && parts.length === 1) {
+            return next();
+        }
+
         const token = req.query.token || req.headers["x-client-token"];
         if (!token) return res.status(401).json({ ok: false, error: "Token d'accès manquant." });
 
@@ -101,7 +106,6 @@ app.use("/api/client", async (req, res, next) => {
         res.status(500).json({ ok: false, error: e.message });
     }
 });
-
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const pool = new Pool({ connectionString: "postgresql://neondb_owner:npg_Mgj98WxFaJUY@ep-rapid-silence-b2r6id56-pooler.c-6.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require", ssl: { rejectUnauthorized: false } });
 const medical = require("./medical")(app, client);
