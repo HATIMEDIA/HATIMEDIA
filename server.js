@@ -1779,8 +1779,6 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
 
             const { Resend } = require("resend");
             const resend = new Resend(process.env.RESEND_API_KEY);
-            const fs = require("fs");
-            const path = require("path");
 
             // Génération PDF de secours si aucun fichier trouvé
             const createFacturePdf = (titre, contenu) => {
@@ -1840,24 +1838,32 @@ app.post("/api/client/:slug/pending-actions/:id/validate", async (req, res) => {
                     content: payload.pdfBase64
                 }];
             }
-            // 2) Sinon on cherche un fichier .pdf mentionné dans la demande ou dans payload.pdfFilename
+            // 2) Sinon on cherche un fichier mentionné (.pdf, .mp4, .mov, images) dans public/ ou factures/
             else {
-                let pdfFileName = payload.pdfFilename || null;
+                let fichierDemande = payload.pdfFilename || null;
 
-                if (!pdfFileName) {
-                    const matchPdf = body.match(/([a-zA-Z0-9._-]+\.pdf)/i);
-                    if (matchPdf) pdfFileName = matchPdf[1];
+                if (!fichierDemande) {
+                    const matchFichier = body.match(/([a-zA-Z0-9._-]+\.(pdf|mp4|mov|jpg|jpeg|png))/i);
+                    if (matchFichier) fichierDemande = matchFichier[1];
                 }
 
-                if (pdfFileName) {
-                    const safeName = path.basename(pdfFileName);
-                    const filePath = path.join(__dirname, "factures", safeName);
+                if (fichierDemande) {
+                    const safeName = path.basename(fichierDemande);
+                    const candidats = [
+                        path.join(__dirname, "public", safeName),
+                        path.join(__dirname, "public", "uploads", safeName),
+                        path.join(__dirname, "factures", safeName)
+                    ];
+                    const foundPath = candidats.find(p => fs.existsSync(p));
 
-                    if (fs.existsSync(filePath)) {
+                    if (foundPath) {
                         attachments = [{
                             filename: safeName,
-                            content: fs.readFileSync(filePath).toString("base64")
+                            content: fs.readFileSync(foundPath).toString("base64")
                         }];
+                        console.log("📎 Fichier joint :", safeName);
+                    } else {
+                        console.log("⚠️ Fichier introuvable :", safeName);
                     }
                 }
             }
