@@ -21,7 +21,8 @@ const { stripe, getAbonnement, creerSessionCheckout, activerPremium, desactiverP
 const app = express();
 app.use(express.json({ limit: '50mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static("public"));
+const path = require("path");
+app.use(express.static(path.join(__dirname, "public")));
 
 // ========================================
 // RATE LIMITING — PROTECTION ANTI-ABUS
