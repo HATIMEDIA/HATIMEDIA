@@ -581,9 +581,7 @@ app.get("/api/chat-client/historique/:conversationId", async (req, res) => {
         );
         res.json({ ok: true, messages: result.rows });
     } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
-});
-
-// ========================================
+});// ========================================
 // CHAT CLIENT MULTI-TENANT (/api/chat-client)
 // ========================================
 app.post("/api/chat-client", async (req, res) => {
@@ -592,15 +590,15 @@ app.post("/api/chat-client", async (req, res) => {
         const sessionId = req.body.sessionId;
         const conversationIdRecu = req.body.conversationId || null;
         const slug = req.body.slug;
-        const userName = req.body.userName || null; // NOUVEAU
-        const userEmail = req.body.userEmail || null; // NOUVEAU
+        const userName = req.body.userName || null;
+        const userEmail = req.body.userEmail || null;
 
         if (!message || !sessionId || !slug) {
             return res.status(400).json({ ok: false, error: "Paramètres manquants (message, sessionId, slug)." });
         }
 
         // 1. Récupérer le client
-            const clientResult = await pool.query(
+        const clientResult = await pool.query(
             `SELECT id, slug, name, email, welcome_message, plan, status, system_prompt
              FROM clients WHERE slug = $1 AND status = 'active'`,
             [slug]
@@ -611,7 +609,7 @@ app.post("/api/chat-client", async (req, res) => {
         const clientInfo = clientResult.rows[0];
 
         // 2. Trouver ou créer l'utilisateur anonyme (rattaché au client)
-                const userId = await getOrCreateAnonymousUser(sessionId, clientInfo.id, userName, userEmail);
+        const userId = await getOrCreateAnonymousUser(sessionId, clientInfo.id, userName, userEmail);
 
         // 3. Trouver ou créer la conversation
         let conversationId = conversationIdRecu;
@@ -640,7 +638,7 @@ app.post("/api/chat-client", async (req, res) => {
             [conversationId, message]
         );
 
-                // 🔔 EMAIL AU PATRON
+        // 🔔 EMAIL AU PATRON
         try {
             if (clientInfo.email) {
                 const { Resend } = require("resend");
@@ -653,7 +651,7 @@ app.post("/api/chat-client", async (req, res) => {
                 });
             }
         } catch (e) { console.error(e); }
-        
+
         // 5. Charger l'historique
         const historique = await pool.query(
             `SELECT role, content FROM messages 
@@ -662,7 +660,7 @@ app.post("/api/chat-client", async (req, res) => {
             [conversationId]
         );
 
-                   // 6. Prompt système multi-tenant (avec Cerveau Personnalisé)
+        // 6. Prompt système multi-tenant (avec Cerveau Personnalisé)
         let promptSysteme = clientInfo.system_prompt;
         if (!promptSysteme) {
             promptSysteme =
@@ -673,7 +671,17 @@ app.post("/api/chat-client", async (req, res) => {
                 (clientInfo.welcome_message ? `\n\nMessage d'accueil officiel : "${clientInfo.welcome_message}"` : "");
         }
 
-        // 7. Appel OpenAI (C'EST CE BLOC QUI MANQUAIT !)
+        // 6bis. 📚 Chercher le menu / les infos dans la base de connaissances (RAG)
+        try {
+            const contexteRAG = await getContexteRAG(message, clientInfo.id);
+            if (contexteRAG) {
+                promptSysteme += contexteRAG;
+            }
+        } catch (ragErr) {
+            console.error("⚠️ Erreur RAG (on continue sans) :", ragErr.message);
+        }
+
+        // 7. Appel OpenAI
         const response = await client.responses.create({
             model: "gpt-5.4-mini",
             instructions: promptSysteme,
@@ -690,6 +698,7 @@ app.post("/api/chat-client", async (req, res) => {
             `INSERT INTO messages (conversation_id, role, content) VALUES ($1, 'assistant', $2)`,
             [conversationId, reply]
         );
+
         // 9. Notification Discord (optionnel)
         envoyerNotificationDiscord(
             `[${clientInfo.name}] ${message}`,
@@ -708,29 +717,6 @@ app.post("/api/chat-client", async (req, res) => {
         res.status(500).json({ ok: false, error: error.message });
     }
 });
-app.post("/api/tts", async (req, res) => {
-    try {
-        const { texte } = req.body;
-        if (!texte) return res.status(400).json({ ok: false });
-        const mp3 = await client.audio.speech.create({
-            model: "tts-1",
-            voice: "nova", // Voix féminine naturelle. (alloy, echo, fable, onyx, shimmer)
-            input: texte.substring(0, 4000)
-        });
-        const buffer = Buffer.from(await mp3.arrayBuffer());
-        res.set("Content-Type", "audio/mpeg");
-        res.send(buffer);
-    } catch (e) { res.status(500).json({ ok: false }); }
-});
-
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }); // Max 5MB
-app.post("/api/upload", upload.single("fichier"), (req, res) => {
-    if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier." });
-    // On renvoie le fichier en base64 pour l'afficher dans le chat
-    const b64 = req.file.buffer.toString("base64");
-    const dataUri = `data:${req.file.mimetype};base64,${b64}`;
-    res.json({ ok: true, url: dataUri, nom: req.file.originalname });
-});
 
 app.post("/api/tts", async (req, res) => {
     try {
@@ -738,7 +724,7 @@ app.post("/api/tts", async (req, res) => {
         if (!texte) return res.status(400).json({ ok: false });
         const mp3 = await client.audio.speech.create({
             model: "tts-1",
-            voice: "nova", // alloy, echo, fable, onyx, nova, shimmer
+            voice: "nova",
             input: texte.substring(0, 4000)
         });
         const buffer = Buffer.from(await mp3.arrayBuffer());
@@ -748,6 +734,14 @@ app.post("/api/tts", async (req, res) => {
         console.error("Erreur TTS:", e);
         res.status(500).json({ ok: false }); 
     }
+});
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }); // Max 5MB
+app.post("/api/upload", upload.single("fichier"), (req, res) => {
+    if (!req.file) return res.status(400).json({ ok: false, error: "Aucun fichier." });
+    const b64 = req.file.buffer.toString("base64");
+    const dataUri = `data:${req.file.mimetype};base64,${b64}`;
+    res.json({ ok: true, url: dataUri, nom: req.file.originalname });
 });
 
 // ========================================
