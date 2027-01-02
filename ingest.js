@@ -1,12 +1,13 @@
-// ingest.js
-const { Pool } = require('pg');
-const OpenAI = require('openai');
-require('dotenv').config();
+const { Pool } = require("pg");
+const OpenAI = require("openai");
+require("dotenv").config();
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }
+});
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-// Fonction pour découper le texte en morceaux
 function chunkText(text, chunkSize = 500, overlap = 80) {
     const chunks = [];
     for (let i = 0; i < text.length; i += chunkSize - overlap) {
@@ -15,34 +16,48 @@ function chunkText(text, chunkSize = 500, overlap = 80) {
     return chunks;
 }
 
-async function ingestDocument(clientId, title, content) {
-    // 1) Créer le document parent
-    const docRes = await pool.query(
-        'INSERT INTO documents (client_id, title, source_type) VALUES ($1, $2, $3) RETURNING id',
-        [clientId, title, 'text']
-    );
-    const documentId = docRes.rows[0].id;
-
-    // 2) Découper le contenu
-    const chunks = chunkText(content);
-
-    // 3) Pour chaque morceau, créer l'embedding et l'enregistrer
-    for (let i = 0; i < chunks.length; i++) {
-        const chunk = chunks[i];
-        const embeddingRes = await openai.embeddings.create({
+async function ajouterDansKnowledge(clientId, source, texte) {
+    const morceaux = chunkText(texte);
+    for (const morceau of morceaux) {
+        const emb = await openai.embeddings.create({
             model: "text-embedding-3-small",
-            input: chunk,
-            encoding_format: "float"
+            input: morceau
         });
-        const embedding = embeddingRes.data[0].embedding; // C'est un tableau de 1536 nombres
+        const vecteur = "[" + emb.data[0].embedding.join(",") + "]";
 
         await pool.query(
-            'INSERT INTO document_chunks (document_id, chunk_index, content, embedding) VALUES ($1, $2, $3, $4)',
-            [documentId, i, chunk, JSON.stringify(embedding)]
+            `INSERT INTO knowledge_base (client_id, source, content, embedding)
+             VALUES ($1, $2, $3, $4::vector)`,
+            [clientId, source, morceau, vecteur]
         );
     }
-    console.log(`✅ Document "${title}" ingéré (${chunks.length} chunks).`);
+    console.log(`✅ ${morceaux.length} morceau(x) ajouté(s) pour ${source}`);
 }
 
+const MENU_PIZZERIA_ROMA = `
+Pizzeria Roma - Menu et Tarifs :
+- Pizza Margherita : 9 €
+- Pizza Regina : 11 €
+- Pizza 4 Fromages : 12 €
+- Lasagnes maison : 13 €
+- Tiramisu : 6 €
+Horaires : mardi au dimanche, 11h30-14h30 et 18h30-22h30. Fermé le lundi.
+Adresse : 12 rue de la Paix, Paris.
+Téléphone / WhatsApp : 06 12 34 56 78.
+`;
+
+(async () => {
+    try {
+        const c = await pool.query("SELECT id FROM clients WHERE slug = 'pizzeria-roma'");
+        if (c.rows.length === 0) throw new Error("Client pizzeria-roma introuvable");
+        const clientId = c.rows[0].id;
+
+        await ajouterDansKnowledge(clientId, "menu-pizzeria-roma", MENU_PIZZERIA_ROMA);
+        process.exit(0);
+    } catch (e) {
+        console.error("❌ Erreur ingestion :", e);
+        process.exit(1);
+    }
+})();
 // Exemple d'utilisation : ingérer le menu de la Pizzeria Roma
 // ingestDocument(1, "Menu Pizzeria Roma", "Notre menu : Margherita 9€, Regina 11€, 4 Fromages 12€...");
