@@ -3,7 +3,7 @@ const { Pool } = require("pg");
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
-const NEON_URL = "postgresql://neondb_owner:npg_Mgj98WxFaJUY@ep-rapid-silence-b2r6id56-pooler.c-6.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+const NEON_URL = "postgresql://neondb_owner:npg_I0uarh7bczve@ep-rapid-silence-b2r6id56-pooler.c-6.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
 const pool = new Pool({
     connectionString: NEON_URL,
     ssl: { rejectUnauthorized: false }
